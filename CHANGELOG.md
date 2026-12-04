@@ -71,6 +71,16 @@ ekte has three eras:
     model-specific fingerprint: the removed cutoff probes expected the same
     month on every Gemini model and never told siblings apart.
 
+- **Knowledge base: Cohere Embed v3 models and their Bedrock aliases**
+  ([#104](https://github.com/mn567250/ekte/issues/104)).
+  Embedding audits now check for 1,024 dimensions when the claimed model is
+  `embed-english-v3.0`, `embed-multilingual-v3.0`, or either Bedrock alias
+  (`cohere.embed-english-v3`, `cohere.embed-multilingual-v3`). Both models
+  accept text or image input, with a limit of 512 tokens per text.
+  The short claims `coh` through `cohere` previously selected
+  `command-a-03-2025`. Each of those prefixes now matches multiple profiles,
+  so an audit using one of them runs without a model profile.
+
 - **Reasoning audit: ekte now verifies reasoning models instead of only
   excusing them** ([#339](https://github.com/mn567250/ekte/issues/339):
   [#340](https://github.com/mn567250/ekte/issues/340)–[#346](https://github.com/mn567250/ekte/issues/346)).

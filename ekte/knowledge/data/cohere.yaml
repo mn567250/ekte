@@ -416,6 +416,26 @@ models:
   - alibaba
   fingerprints: []
   notes: 'Current Cohere embedding model. Default output 1536 dimensions; output_dimension accepts 256, 512, 1024, 1536 (docs.cohere.com/docs/cohere-embed, also the Embed API reference docs.cohere.com/reference/embed). 128K max input tokens per the Cohere embed models page. Text modality recorded; the vision input path is not verified here. Not an open-weight model. Default max_tokens for the API was not stated in the sources read.'
+- id: embed-english-v3.0
+  aliases: [cohere.embed-english-v3]
+  family: embed
+  context_window_tokens: 512
+  embedding_dimensions: 1024
+  modalities: [text, image]
+  supports_tools: false
+  usage_in_stream: false
+  identity_keywords: [cohere, embed, embed-english-v3.0]
+  notes: English Embed v3. Cohere lists text and image inputs. Amazon Bedrock also serves this model.
+- id: embed-multilingual-v3.0
+  aliases: [cohere.embed-multilingual-v3]
+  family: embed
+  context_window_tokens: 512
+  embedding_dimensions: 1024
+  modalities: [text, image]
+  supports_tools: false
+  usage_in_stream: false
+  identity_keywords: [cohere, embed, embed-multilingual-v3.0]
+  notes: Multilingual Embed v3. Cohere lists text and image inputs. Amazon Bedrock also serves this model.
 relay_red_flags:
 - Asked for its model or vendor under a command-a or command-r id, it names OpenAI, Anthropic, Google, Meta or DeepSeek instead of Cohere
 - An embed-v5.0-pro or embed-v5.0-fast response whose vector length is not 2048 (or not one of 256/512/768/1024/1536/2048 when an output dimension was requested) indicates a different embedding model behind the id; the two Embed 5 tiers share an embedding space and vector lengths, so this cannot tell Pro from Fast
@@ -434,6 +454,9 @@ sources:
 - https://docs.cohere.com/v1/docs/command-a-plus
 - https://docs.cohere.com/docs/command-r-plus
 - https://docs.cohere.com/docs/cohere-embed
+- https://docs.cohere.com/docs/amazon-bedrock
+- https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-supported.html
+- https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-embed-v3.html
 - https://docs.cohere.com/reference/embed
 - https://docs.cohere.com/docs/deprecations
 - https://docs.cohere.com/changelog/2025-07-31-command-a-vision

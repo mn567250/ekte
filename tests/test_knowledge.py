@@ -54,6 +54,18 @@ def test_a11y_knowledge_fixture_matches_the_profile_format():
     assert sorted(providers) == ["anthropic", "openai", "voyage"]
 
 
+def test_cohere_embed_v3_resolves_cohere_and_bedrock_ids():
+    kb = load_knowledge_base()
+    for name in ("english", "multilingual"):
+        canonical = f"embed-{name}-v3.0"
+        for model_id in (canonical, f"cohere.embed-{name}-v3"):
+            profile = kb.resolve(model_id)
+            assert profile is not None
+            assert profile.model.id == canonical
+            assert profile.model.embedding_dimensions == 1024
+            assert profile.model.context_window_tokens == 512
+
+
 def test_cohere_embed_v5_resolves_both_tiers_but_not_the_bare_name():
     kb = load_knowledge_base(None, include_user=False)
     for model_id in ("embed-v5.0-pro", "embed-v5.0-fast"):
