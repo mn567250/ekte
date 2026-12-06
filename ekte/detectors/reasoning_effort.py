@@ -15,6 +15,10 @@ again) so drift in relay load does not look like an effect:
   beyond the latency noise, is padding (``phantom``, #366). Time cannot be
   faked downwards.
 
+- **None (opt-in, #398):** where the profile asserts that ``none`` switches
+  reasoning off (``reasoning_control.none_disables: true``), the sweep's own
+  ``none`` samples must show (almost) no reasoning; no extra request.
+
 Every rule lives in :mod:`ekte.detectors.reasoning_probe`. No outcome is HIGH:
 neighbouring levels may legitimately be close, and a model may decide a puzzle
 needs little thought.
@@ -33,13 +37,16 @@ from ekte.detectors.reasoning_probe import (
     BILLING_MIN_DELTA,
     BILLING_NOISE_FLOOR_MS,
     EFFECT_MIN_RHO_POINTS,
+    NONE_MAX_REASONING_TOKENS,
     billing_ceiling,
     implied_rate,
     judge_billing,
     judge_effect,
+    judge_none,
     ladder,
     make_puzzle,
     median,
+    none_reasoning,
     output_limit,
     profile_control,
     puzzle_correct,
@@ -52,6 +59,7 @@ from ekte.models import (
     CompletionOutcome,
     DetectorResult,
     Dimension,
+    Finding,
     RequestSpec,
     Severity,
     Status,
@@ -60,6 +68,7 @@ from ekte.models import (
 EFFECT = "reasoning_effort.effect"
 BILLING = "reasoning_effort.billing"
 APPLICABLE = "reasoning_effort.applicable"
+NONE = "reasoning_effort.none_disables"
 
 SCALE = Scale(
     outcome(EFFECT, "scales", 100.0, Status.PASS,
@@ -87,6 +96,16 @@ SCALE = Scale(
     outcome(BILLING, "not_assessed", None, Status.INCONCLUSIVE, Severity.LOW,
             label="No reported reasoning tokens or no contrast between effort levels; "
             "not counted."),
+    outcome(NONE, "honoured", 100.0, Status.PASS,
+            label="At effort none the model reasons little or not at all, as the knowledge "
+            "base says it should."),
+    outcome(NONE, "ignored", 50.0, Status.WARN, Severity.MEDIUM,
+            label="At effort none the model still reasons, although the knowledge base says "
+            "none switches reasoning off: the endpoint ignores none and may bill reasoning "
+            "that was switched off."),
+    outcome(NONE, "not_assessed", None, Status.INCONCLUSIVE, Severity.LOW,
+            label="No answered none sample with measurable reasoning, or the baseline "
+            "reasons at none too; not counted."),
     outcome(APPLICABLE, "not_claimed", None, Status.INFO,
             label="The profile does not claim a reasoning model, so no effort ladder "
             "was sent."),
@@ -108,6 +127,11 @@ _BILLING_TITLES = {
     "phantom": "Phantom reasoning tokens",
     "not_assessed": "Reasoning token billing not assessed",
 }
+_NONE_TITLES = {
+    "honoured": "Effort none switches reasoning off",
+    "ignored": "Effort none still reasons",
+    "not_assessed": "Effort none not assessed",
+}
 _APPLICABLE_TITLES = {
     "not_claimed": "Reasoning not claimed — skipped",
     "no_reference": "No reasoning reference — skipped",
@@ -119,6 +143,8 @@ _RECOMMENDATIONS = {
             "does not tell a pinned effort from a model that thinks little.",
     "ignored_by_relay": "The same model scales on the baseline: the relay drops or pins "
                         "the reasoning effort.",
+    "ignored": "Ask the endpoint to pass reasoning effort none through unchanged: the "
+               "model reasons (and the reasoning may be billed) although none was sent.",
     "phantom": "Compare the billed reasoning tokens with the provider's own usage: the "
                "relay may pad them.",
 }
@@ -249,6 +275,41 @@ def _deltas(levels: list[str], stats: dict[str, dict[str, Any]], *,
             "reported": low["reported"] and top["reported"]}
 
 
+def _none_check(control: ReasoningControl, levels: list[str],
+                target: dict[str, list[CompletionOutcome]],
+                baseline: list[CompletionOutcome] | None) -> Finding | None:
+    """The ``none`` finding from the sweep's own ``none`` samples (#398), or
+    ``None`` when the profile does not assert ``none_disables: true`` (opt-in:
+    Inkling documents that none only steers toward no reasoning) or ``none``
+    is not on the ladder."""
+    if control.none_disables is not True or "none" not in levels:
+        return None
+    samples = target["none"]
+    amounts = [none_reasoning(o) for o in samples]
+    base_amounts = [none_reasoning(o) for o in baseline] if baseline else None
+    key, med = judge_none(amounts, base_amounts)
+    evidence: dict[str, Any] = {
+        "level": "none", "outcome": key, "median_reasoning": _round(med),
+        "threshold": NONE_MAX_REASONING_TOKENS, "per_sample": [_round(a) for a in amounts],
+        "answered": sum(1 for o in samples if o.ok),
+    }
+    if base_amounts is not None:
+        evidence["baseline_median_reasoning"] = _round(
+            median([a for a in base_amounts if a is not None]))
+    if key == "not_assessed":
+        evidence["reason"] = ("baseline_reasons" if med is not None
+                              else "no_answer" if not evidence["answered"]
+                              else "not_measurable")
+    failed = next((o for o in samples if not o.ok), None) if not evidence["answered"] else None
+    summary = (f"none: {_round(med)} reasoning tokens (limit {NONE_MAX_REASONING_TOKENS}): "
+               if med is not None else "none: ")
+    return SCALE.finding(
+        NONE, key, calls=samples, title=_NONE_TITLES[key],
+        summary=summary + SCALE.get(NONE, key).label,
+        evidence=evidence, recommendation=_advise(key, failed),
+    )
+
+
 @register
 class ReasoningEffortDetector(Detector):
     id = "reasoning_effort"
@@ -343,8 +404,10 @@ class ReasoningEffortDetector(Detector):
         base_rate: float | None = None
         base_ev: dict[str, Any] | None = None
         shared: list[str] | None = None
+        base_none: list[CompletionOutcome] | None = None
         if ctx.baseline_client is not None and ctx.baseline is not None:
             base = await sweep(ctx.baseline_client, detect_api(ctx.baseline) == "openai")
+            base_none = base.get("none")
             if any(o.ok for lv in levels for o in base[lv]):
                 base_stats = {lv: level_stats(lv, base[lv]) for lv in levels}
                 # Like with like: both sides are judged over the levels that
@@ -412,8 +475,12 @@ class ReasoningEffortDetector(Detector):
                       "noise_ms": max(spread, BILLING_NOISE_FLOOR_MS)},
             recommendation=_advise(billing, failed),
         ))
+        none_finding = _none_check(control, levels, target, base_none)
+        if none_finding is not None:
+            result.findings.append(none_finding)
         result.evidence.update({
             **common,
+            "none_disables": control.none_disables,
             "protocol": detect_api(ctx.target),
             "effect": effect,
             "billing": billing,
