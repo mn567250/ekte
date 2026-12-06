@@ -174,3 +174,21 @@ The cookbook preset table (https://tinker-docs.thinkingmachines.ai/cookbook/inkl
 
 ### Orchestrator notes after #398
 - Rule: a KB assertion that can cap a verdict (MEDIUM) needs a direct, cited quote checked at the time of writing; inferred values stay `null`.
+
+### #399 capability.max_output: a model's own stop is not a warning (branch `claude/umbrella-401-399-max-output`)
+**What changed.**
+- `ekte/detectors/capability.py`: new SCALE row `capability.max_output` / `chose_to_stop` (Info, not counted). New `count_ending(lines)` → `(ending, last_count, closing)`: `closing_text` (a line with a letter after the last counted line, and the last such line ends a sentence: `.!?…。！？` plus closing quotes/brackets), `cut_text` (text after the count, no sentence end), `count_only` (ends on a number continuing the count), `cut_count` (ends on a number that breaks the count, e.g. cut mid-number), `no_count`. Letter-free lines (a trailing `...`) are ignored. Trigger: not `length`, ratio < 0.25 (the two old warning branches), `finish_reason == "stop"` and `ending == "closing_text"`. The `length` path (`to_cap`/`clamped`) and the `plausible` branch are untouched.
+- Evidence (non-`length` answers only, existing keys kept): `ending`, `last_count`, `closing_text` (last 160 chars, `CLOSING_TAIL_CHARS`; content is already `redact_text`ed by the client).
+- i18n: new fragment `ekte/i18n/locales/fragments/max-output-stop/*.json` (label, title, ALT summary; 8 languages); `ekte/web/static/i18n.js` ALT `capability.max_output` gains an `info` template (placeholders `last_count`, `finish_reason`, `requested_max_tokens`). Main locale `capability.max_output` templates unchanged.
+- Methodology: sentence in the Max output bullet + SCALE row (+7 translations). CHANGELOG `[Unreleased]` → `### Fixed`.
+- Tests (`tests/test_capability_max_output.py`): the issue's answer (200 + closing sentence, stop) → `chose_to_stop`; same on a small declared max (old `stopped_early` branch); bare count / cut mid-number / cut mid-sentence / trailing `...` still `far_below` with the right `ending`; closing text without `finish_reason` stays a warning; `length` + closing text still `clamped`. 6 fail on the old code.
+- Full suite: 4116 passed, 16 skipped; ruff, mypy, `check_translations.py` clean.
+
+**Decisions for the orchestrator.**
+- A bare count that ends on a complete number with `stop` (no closing remark) is still a warning: it cannot be told apart from a relay that truncates and reports `stop`. The issue's alternative "or no cut-off mid-token" alone was therefore not used as a trigger; only a complete closing sentence after the count makes it Info. Loosen in `count_ending`/the trigger if wanted.
+- The probe prompt was not changed (no cost or replay change); `plausible` (≥ 25 %, Pass 90) is not touched, so a natural stop at 30 % still scores 90 while one at 10 % is not counted.
+
+**Gotchas / lessons.**
+- `tests/test_methodology_scales.py` matches the localized SCALE labels in the docs against the fragment strings; generating the doc rows from the fragment JSON avoids drift.
+
+**Next and last: #400** (the recency probe measures the model's self-belief): label it as a self-report. Look at the recency/knowledge-cutoff probe (grep `recency` in `ekte/detectors/`), its titles/summaries and methodology text; say it reports what the model believes its cutoff is, not a measured one.
