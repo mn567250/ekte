@@ -132,3 +132,6 @@ The cookbook preset table (https://tinker-docs.thinkingmachines.ai/cookbook/inkl
 - Open point for the orchestrator: 70 pts makes a local runtime's protocol score drop for a runtime defect, not a relay one; making it Info/not counted on local hosts (like #393's `rejected_by_runtime`) was not done.
 
 **Next: #397** (the streaming detector's healthy summary shows content-only timing/chunks). Look at `ekte/detectors/streaming.py` summary/evidence and `_first_ms` (either-kind first token since #394), and the `i18n.js` ALT templates for `streaming.*`.
+
+### Orchestrator notes after #396
+- Accepted: no retry; `stopped_in_reasoning` counted (WARN/LOW) also on local hosts — it is a real runtime defect for users, unlike #393 where a parameter gap was misread as identity evidence. Rule of thumb for later agents: downgrade on local hosts only when the finding would wrongly suggest model substitution, not when it reports a defect users would hit.
