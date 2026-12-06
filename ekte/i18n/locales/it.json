@@ -966,6 +966,10 @@
   "reasoning_effort.applicable": [
    "Sforzo di ragionamento non applicabile",
    "Nessuna scala di sforzo inviata; il controllo non è conteggiato."
+  ],
+  "reasoning_effort.none_disables": [
+   "Ragionamento con sforzo none",
+   "none: {median_reasoning} token di ragionamento (limite {threshold}): {outcome}"
   ]
  }
 }

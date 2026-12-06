@@ -64,6 +64,12 @@ sonda e nenhuma pontuação.
 O campo opcional `validates` (por omissão `true`) diz se a API nativa
 rejeita com um 4xx um valor de esforço fora de `efforts`; defina-o como `false`
 só quando o fornecedor documenta (ou foi visto) aceitar qualquer valor, e então
+O campo opcional `none_disables` (por omissão `null`: não declarado) diz se o
+nível `none` desativa o raciocínio; exige `none` em `efforts`. Defina-o como
+`true` só quando o fornecedor o documenta, e como `false` quando documenta que
+com `none` continua a raciocinar (como a Thinking Machines para o Inkling):
+`reasoning_effort` avalia o raciocínio com `none` só com `true`. Um perfil que
+o omite mantém o seu hash de perfil.
 `reasoning_support` reporta um valor inválido aceite como informativo. Um perfil
 que o omite mantém o seu hash de perfil.
 `reasoning_support` só levanta a sua constatação HIGH no protocolo nativo do

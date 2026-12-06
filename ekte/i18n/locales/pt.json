@@ -966,6 +966,10 @@
   "reasoning_effort.applicable": [
    "Esforço de raciocínio não aplicável",
    "Nenhuma escala de esforço enviada; a verificação não é contabilizada."
+  ],
+  "reasoning_effort.none_disables": [
+   "Raciocínio com esforço none",
+   "none: {median_reasoning} tokens de raciocínio (limite {threshold}): {outcome}"
   ]
  }
 }

@@ -63,6 +63,12 @@ probe og ingen poengsum.
 Det valgfrie feltet `validates` (standard `true`) sier om det native API-et
 avviser en innsatsverdi utenfor `efforts` med 4xx; sett det til `false` bare når
 leverandøren dokumenterer (eller er sett) å godta enhver verdi, og
+Det valgfrie feltet `none_disables` (standard `null`: ikke oppgitt) sier om
+nivået `none` slår av resonnering; det krever `none` i `efforts`. Sett det til
+`true` bare når leverandøren dokumenterer det, og til `false` når den
+dokumenterer at `none` fortsatt resonnerer (slik Thinking Machines gjør for
+Inkling): `reasoning_effort` vurderer resonneringen med `none` bare ved `true`.
+En profil som utelater det, beholder profil-hashen sin.
 `reasoning_support` rapporterer da en godtatt ugyldig verdi som informativ. En
 profil som utelater det, beholder profil-hashen sin.
 `reasoning_support` gir sitt HIGH-funn bare på leverandørens native protokoll,

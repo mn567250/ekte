@@ -966,6 +966,10 @@
   "reasoning_effort.applicable": [
    "Resonneringsinnsats ikke relevant",
    "Ingen innsatsstige sendt; kontrollen telles ikke."
+  ],
+  "reasoning_effort.none_disables": [
+   "Resonnering med innsats none",
+   "none: {median_reasoning} resonneringstokener (grense {threshold}): {outcome}"
   ]
  }
 }

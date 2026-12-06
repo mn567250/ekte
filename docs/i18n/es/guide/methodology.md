@@ -1001,6 +1001,21 @@ ser 3 × la tasa implícita propia de la referencia. La evidencia lista por nive
 R, T y la fuente de R de cada muestra, las medianas, la razón, ρ (full), ΔR, ΔT,
 la tasa implícita y el límite con su origen.
 
+`reasoning_effort.none_disables` es opcional por perfil: solo se evalúa cuando
+el bloque `reasoning_control` del perfil declara `none_disables: true` (el
+proveedor documenta que el nivel `none` desactiva el razonamiento) y `none` está
+en la escala, con las propias muestras `none` del barrido, sin ninguna petición
+adicional. Por muestra, el razonamiento es el mayor entre los tokens de
+razonamiento informados y los caracteres de razonamiento visibles divididos
+entre 4 (una muestra sin ninguno de los dos no se mide); una mediana de 64
+tokens como máximo es `honoured`, más es `ignored`, una advertencia: el endpoint
+ignora `none` y puede facturar razonamiento que quien llama desactivó. Ninguna
+muestra `none` respondida o medible, o una referencia que también razona más de
+64 tokens con `none` (entonces lo ignora el modelo, no el relay), no se evalúa.
+Un perfil que omite el campo (`null`) o lo pone en `false` (Inkling, cuya
+documentación dice que `none` solo orienta hacia no razonar) no recibe este
+hallazgo. El umbral (64) es una primera estimación sin calibrar.
+
 | Comprobación | Resultado | Estado | Efecto |
 |---|---|---|---|
 | `reasoning_effort.effect` (Efecto del esfuerzo de razonamiento) | Un esfuerzo mayor hace que el modelo razone más y tarde más. | Correcto | 100 pts |
@@ -1011,6 +1026,9 @@ la tasa implícita y el límite con su origen.
 | `reasoning_effort.billing` | Los tokens de razonamiento informados no crecen más rápido que el tiempo necesario para producirlos. | Correcto | 100 pts |
 |  | Los tokens de razonamiento crecen sin el tiempo necesario para producirlos: el uso informado está inflado. | Fallo · Media | 30 pts |
 |  | No hay tokens de razonamiento informados o no hay contraste entre los niveles de esfuerzo; no se cuenta. | No concluyente · Baja | No computa |
+| `reasoning_effort.none_disables` | Con el esfuerzo none el modelo razona poco o nada, como indica la base de conocimiento. | Correcto | 100 pts |
+|  | Con el esfuerzo none el modelo sigue razonando, aunque la base de conocimiento indica que none desactiva el razonamiento: el endpoint ignora none y puede facturar razonamiento desactivado. | Advertencia · Media | 50 pts |
+|  | Ninguna muestra con none respondida y con razonamiento medible, o la referencia también razona con none; no computa. | No concluyente · Baja | No computa |
 | `reasoning_effort.applicable` | El perfil no declara un modelo de razonamiento, así que no se envió ninguna escala de esfuerzo. | Info | No computa |
 |  | La base de conocimiento no tiene referencia de control de razonamiento para este modelo, así que no se envió ninguna escala de esfuerzo. | Info | No computa |
 

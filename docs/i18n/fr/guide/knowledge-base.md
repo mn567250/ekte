@@ -68,6 +68,12 @@ rejette avec un 4xx une valeur d'effort hors de `efforts` ; ne le mettez à
 `false` que si le fournisseur documente (ou a été vu) accepter n'importe quelle
 valeur, et `reasoning_support` signale alors une valeur invalide acceptée comme
 informative. Un profil qui l'omet garde son hash de profil.
+Le champ optionnel `none_disables` (par défaut `null` : non déclaré) indique
+si le niveau `none` désactive le raisonnement ; il suppose `none` dans
+`efforts`. Ne le mettez à `true` que si le fournisseur le documente, et à
+`false` s'il documente que `none` raisonne encore (comme Thinking Machines pour
+Inkling) : `reasoning_effort` n'évalue le raisonnement avec `none` qu'avec
+`true`. Un profil qui l'omet garde son hash de profil.
 `reasoning_support` ne lève son constat HIGH que sur le protocole natif du
 fournisseur, que ekte déduit du profil au lieu de le stocker : un modèle au
 format d'outils `anthropic_tool_use` parle Anthropic Messages ; un fournisseur

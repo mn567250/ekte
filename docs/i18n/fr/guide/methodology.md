@@ -1015,6 +1015,23 @@ listent par niveau R, T et la source de R de chaque échantillon, les médianes,
 le rapport, ρ (full), ΔR, ΔT, le débit implicite et le plafond avec sa
 provenance.
 
+`reasoning_effort.none_disables` est optionnel par profil : il n'est évalué que
+lorsque le bloc `reasoning_control` du profil déclare `none_disables: true` (le
+fournisseur documente que le niveau `none` désactive le raisonnement) et que
+`none` figure dans l'échelle, à partir des échantillons `none` du balayage
+lui-même, sans requête supplémentaire. Par échantillon, le raisonnement est le
+plus grand des jetons de raisonnement déclarés et des caractères de raisonnement
+visibles divisés par 4 (un échantillon sans l'un ni l'autre n'est pas mesuré) ;
+une médiane d'au plus 64 jetons donne `honoured`, davantage donne `ignored`, un
+avertissement : le point de terminaison ignore `none` et peut facturer un
+raisonnement que l'appelant a désactivé. Aucun échantillon `none` répondu ou
+mesurable, ou une référence qui raisonne aussi au-delà de 64 jetons avec `none`
+(c'est alors le modèle, pas le relais, qui l'ignore), donne non évalué. Un
+profil qui omet le champ (`null`) ou le met à `false` (Inkling, dont la
+documentation indique que `none` oriente seulement vers l'absence de
+raisonnement) n'obtient pas ce constat. Le seuil (64) est une première
+estimation non calibrée.
+
 | Contrôle | Résultat | Statut | Effet |
 |---|---|---|---|
 | `reasoning_effort.effect` (Effet de l'effort de raisonnement) | Un effort plus élevé fait raisonner le modèle davantage et plus longtemps. | Réussi | 100 pts |
@@ -1025,6 +1042,9 @@ provenance.
 | `reasoning_effort.billing` | Les jetons de raisonnement déclarés ne croissent pas plus vite que le temps nécessaire pour les produire. | Réussi | 100 pts |
 |  | Les jetons de raisonnement croissent sans le temps nécessaire pour les produire : l'usage déclaré est gonflé. | Échec · Moyenne | 30 pts |
 |  | Aucun jeton de raisonnement déclaré ou aucun écart entre les niveaux d'effort ; non compté. | Non concluant · Faible | Non compté |
+| `reasoning_effort.none_disables` | Avec l'effort none, le modèle raisonne peu ou pas du tout, comme l'indique la base de connaissances. | Réussi | 100 pts |
+|  | Avec l'effort none, le modèle raisonne encore, alors que la base de connaissances indique que none désactive le raisonnement : le point de terminaison ignore none et peut facturer un raisonnement désactivé. | Avertissement · Moyenne | 50 pts |
+|  | Aucun échantillon none répondu avec un raisonnement mesurable, ou la référence raisonne aussi avec none ; non compté. | Non concluant · Faible | Non compté |
 | `reasoning_effort.applicable` | Le profil ne revendique pas de modèle de raisonnement, aucune échelle d'effort n'a donc été envoyée. | Info | Non compté |
 |  | La base de connaissances n'a pas de référence de contrôle du raisonnement pour ce modèle, aucune échelle d'effort n'a donc été envoyée. | Info | Non compté |
 

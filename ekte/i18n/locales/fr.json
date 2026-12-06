@@ -966,6 +966,10 @@
   "reasoning_effort.applicable": [
    "Effort de raisonnement non applicable",
    "Aucune échelle d'effort envoyée ; la vérification n'est pas comptée."
+  ],
+  "reasoning_effort.none_disables": [
+   "Raisonnement avec l'effort none",
+   "none : {median_reasoning} jetons de raisonnement (limite {threshold}) : {outcome}"
   ]
  }
 }

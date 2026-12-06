@@ -1,0 +1,11 @@
+{
+ "strings": {
+  "At effort none the model reasons little or not at all, as the knowledge base says it should.": "Med innsats none resonnerer modellen lite eller ikke i det hele tatt, slik kunnskapsbasen sier.",
+  "At effort none the model still reasons, although the knowledge base says none switches reasoning off: the endpoint ignores none and may bill reasoning that was switched off.": "Med innsats none resonnerer modellen fortsatt, selv om kunnskapsbasen sier at none slår av resonnering: endepunktet ignorerer none og kan fakturere resonnering som var slått av.",
+  "No answered none sample with measurable reasoning, or the baseline reasons at none too; not counted.": "Ingen besvart none-prøve med målbar resonnering, eller referansen resonnerer også med none; telles ikke.",
+  "Effort none switches reasoning off": "Innsats none slår av resonnering",
+  "Effort none still reasons": "Innsats none resonnerer fortsatt",
+  "Effort none not assessed": "Innsats none ikke vurdert",
+  "Ask the endpoint to pass reasoning effort none through unchanged: the model reasons (and the reasoning may be billed) although none was sent.": "Be endepunktet sende resonneringsinnsatsen none videre uendret: modellen resonnerer (og resonneringen kan bli fakturert) selv om none ble sendt."
+ }
+}

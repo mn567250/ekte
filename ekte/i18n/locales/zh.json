@@ -667,6 +667,10 @@
   "reasoning_effort.applicable": [
    "推理强度不适用",
    "未发送推理强度阶梯；该检查不计分。"
+  ],
+  "reasoning_effort.none_disables": [
+   "推理强度 none 下的推理",
+   "none：{median_reasoning} 个推理 token（上限 {threshold}）：{outcome}"
   ]
  }
 }

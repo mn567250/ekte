@@ -1019,6 +1019,22 @@ ist `ignored_by_relay`, beide flach ist nicht beurteilt, und die Obergrenze wird
 die Quelle von R jeder Stichprobe, die Mediane, das Verhältnis, ρ (full), ΔR,
 ΔT, die implizite Rate und die Obergrenze mit ihrer Herkunft.
 
+`reasoning_effort.none_disables` ist pro Profil optional: Es wird nur beurteilt,
+wenn der `reasoning_control`-Block des Profils `none_disables: true` angibt (der
+Anbieter dokumentiert, dass die Stufe `none` das Reasoning abschaltet) und
+`none` auf der Leiter liegt, anhand der eigenen `none`-Proben der Leiter, ohne
+zusätzliche Anfrage. Pro Probe ist das Reasoning der größere Wert aus den
+gemeldeten Reasoning-Tokens und den sichtbaren Reasoning-Zeichen geteilt durch 4
+(eine Probe ohne beides wird nicht gemessen); ein Median von höchstens 64 Tokens
+ist `honoured`, mehr ist `ignored`, eine Warnung: Der Endpunkt ignoriert `none`
+und berechnet womöglich Reasoning, das der Aufrufer abgeschaltet hat. Keine
+beantwortete oder messbare `none`-Probe, oder eine Referenz, die bei `none`
+ebenfalls über 64 Tokens nachdenkt (dann ignoriert das Modell, nicht der Relay,
+die Stufe), ist nicht beurteilt. Ein Profil, das das Feld weglässt (`null`) oder
+auf `false` setzt (Inkling, laut dessen Dokumentation `none` nur in Richtung kein
+Reasoning lenkt), erhält keinen solchen Befund. Der Schwellenwert (64) ist eine
+nicht kalibrierte erste Schätzung.
+
 | Prüfung | Ergebnis | Status | Wirkung |
 |---|---|---|---|
 | `reasoning_effort.effect` (Wirkung des Reasoning-Aufwands) | Höherer Aufwand lässt das Modell mehr reasonen und länger brauchen. | Bestanden | 100 Pkt. |
@@ -1029,6 +1045,9 @@ die Quelle von R jeder Stichprobe, die Mediane, das Verhältnis, ρ (full), ΔR,
 | `reasoning_effort.billing` | Die gemeldeten Reasoning-Tokens wachsen nicht schneller als die Zeit, sie zu erzeugen. | Bestanden | 100 Pkt. |
 |  | Reasoning-Tokens wachsen ohne die Zeit, sie zu erzeugen: Die gemeldete Nutzung ist aufgebläht. | Fehlgeschlagen · Mittel | 30 Pkt. |
 |  | Keine gemeldeten Reasoning-Tokens oder kein Unterschied zwischen den Aufwandsstufen; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+| `reasoning_effort.none_disables` | Bei Aufwand none denkt das Modell wenig oder gar nicht nach, wie es laut Wissensbasis sein soll. | Bestanden | 100 Pkt. |
+|  | Bei Aufwand none denkt das Modell weiterhin nach, obwohl none laut Wissensbasis das Reasoning abschaltet: Der Endpunkt ignoriert none und berechnet womöglich abgeschaltetes Reasoning. | Warnung · Mittel | 50 Pkt. |
+|  | Keine beantwortete none-Probe mit messbarem Reasoning, oder die Referenz denkt bei none ebenfalls nach; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
 | `reasoning_effort.applicable` | Das Profil gibt kein Reasoning-Modell an, daher wurde keine Aufwandsleiter gesendet. | Info | Nicht gewertet |
 |  | Die Wissensbasis hat für dieses Modell keine Referenz zur Reasoning-Steuerung, daher wurde keine Aufwandsleiter gesendet. | Info | Nicht gewertet |
 

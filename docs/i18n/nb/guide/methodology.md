@@ -953,6 +953,21 @@ vurdert, og taket blir 3 × referansens egen implisitte rate. Belegget viser per
 nivå hver prøves R, T og kilden til R, medianene, forholdet, ρ (full), ΔR, ΔT,
 den implisitte raten og taket med opphav.
 
+`reasoning_effort.none_disables` er valgfri per profil: den vurderes bare når
+profilens `reasoning_control`-blokk oppgir `none_disables: true` (leverandøren
+dokumenterer at nivået `none` slår av resonnering) og `none` er på stigen, ut
+fra stigens egne `none`-prøver, uten ekstra forespørsel. Per prøve er
+resonneringen den største av de rapporterte resonneringstokenene og de synlige
+resonneringstegnene delt på 4 (en prøve uten noen av delene måles ikke); en
+median på høyst 64 tokener er `honoured`, mer er `ignored`, en advarsel:
+endepunktet ignorerer `none` og kan fakturere resonnering som den som kaller
+slo av. Ingen besvart eller målbar `none`-prøve, eller en referanse som også
+resonnerer over 64 tokener med `none` (da er det modellen, ikke reléet, som
+ignorerer det), er ikke vurdert. En profil som utelater feltet (`null`) eller
+setter det til `false` (Inkling, der dokumentasjonen sier at `none` bare styrer
+mot ingen resonnering), får ikke et slikt funn. Terskelen (64) er et ukalibrert
+første anslag.
+
 | Kontroll | Utfall | Status | Effekt |
 |---|---|---|---|
 | `reasoning_effort.effect` (Effekt av resonneringsinnsatsen) | Høyere innsats får modellen til å resonnere mer og bruke lengre tid. | Bestått | 100 poeng |
@@ -963,6 +978,9 @@ den implisitte raten og taket med opphav.
 | `reasoning_effort.billing` | De rapporterte resonneringstokenene vokser ikke raskere enn tiden det tar å produsere dem. | Bestått | 100 poeng |
 |  | Resonneringstokenene vokser uten tiden det tar å produsere dem: den rapporterte bruken er oppblåst. | Ikke bestått · Middels | 30 poeng |
 |  | Ingen rapporterte resonneringstokener eller ingen forskjell mellom innsatsnivåene; telles ikke. | Uavklart · Lav | Telles ikke |
+| `reasoning_effort.none_disables` | Med innsats none resonnerer modellen lite eller ikke i det hele tatt, slik kunnskapsbasen sier. | Bestått | 100 poeng |
+|  | Med innsats none resonnerer modellen fortsatt, selv om kunnskapsbasen sier at none slår av resonnering: endepunktet ignorerer none og kan fakturere resonnering som var slått av. | Advarsel · Middels | 50 poeng |
+|  | Ingen besvart none-prøve med målbar resonnering, eller referansen resonnerer også med none; telles ikke. | Uavklart · Lav | Telles ikke |
 | `reasoning_effort.applicable` | Profilen oppgir ingen resonneringsmodell, så ingen innsatsstige ble sendt. | Info | Telles ikke |
 |  | Kunnskapsbasen har ingen referanse for resonneringskontroll for denne modellen, så ingen innsatsstige ble sendt. | Info | Telles ikke |
 
