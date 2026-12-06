@@ -11,6 +11,9 @@ one no level is counted (#368). The control counts as validated only when a
 supported level sent with the same body was accepted, and transient statuses
 (429, 408) are no response (#363). An accepted unsupported level is HIGH only
 on the vendor's native protocol or when the baseline refuses it (#364).
+A listed level refused by a local or private-network host (a self-hosted
+runtime validating against its own list) is a limit of the serving runtime, not
+evidence of another model: ``rejected_by_runtime``, not counted (#393).
 
 Each level is one subject of the parametrized check ``reasoning_support.level``;
 the judgement lives in :mod:`ekte.detectors.reasoning_probe`. HIGH needs the
@@ -21,6 +24,7 @@ native protocol (or a refusing baseline).
 from __future__ import annotations
 
 import asyncio
+import re
 from typing import Any
 
 from ekte import prompts
@@ -51,6 +55,7 @@ from ekte.models import (
     Severity,
     Status,
 )
+from ekte.utils.net import is_local_host
 from ekte.utils.redact import redact_text
 
 CONTROL = "reasoning_support.control"
@@ -93,6 +98,9 @@ SCALE = Scale(
     outcome(LEVEL, "rejected", 30.0, Status.WARN, Severity.MEDIUM,
             label="A level the knowledge base lists was rejected with a 4xx, with no "
             "baseline to compare."),
+    outcome(LEVEL, "rejected_by_runtime", None, Status.INFO,
+            label="A level the knowledge base lists was rejected with a 4xx by a local or "
+            "private-network host: a limit of the serving runtime; not counted."),
     outcome(LEVEL, "dropped_by_relay", 15.0, Status.FAIL, Severity.MEDIUM,
             label="A level the knowledge base lists was rejected with a 4xx, while the "
             "baseline accepts it."),
@@ -143,6 +151,45 @@ _CONCURRENCY = 3
 # its budget is too small for its thinking.
 _OUTPUT_LIMIT = 1024
 _PREVIEW = 120
+# Where an error starts listing the values it takes ("Supported values: …",
+# "Input should be one of …"); the list ends at the first sentence end.
+_ENUM_CUE = re.compile(
+    r"\b(?:(?:supported|allowed|accepted|valid|permitted)\s+values?|one\s+of)\b", re.I)
+_ENUM_END = re.compile(r"[;\n]|\.(?:\s|$)|\bgot\b", re.I)
+
+
+def enumerated_levels(error: str | None, vocabulary: set[str]) -> list[str] | None:
+    """The effort levels an error message lists as the ones it takes, or None
+    when it lists fewer than two of ``vocabulary`` (#393; evidence only): LM Studio's
+    "Supported values: none, minimal, low, medium, high, xhigh", OpenAI's
+    "Supported values are: 'low', 'medium' and 'high'"."""
+    if not error:
+        return None
+    for cue in _ENUM_CUE.finditer(error):
+        tail = error[cue.end():]
+        end = _ENUM_END.search(tail)
+        words = re.findall(r"[a-z]+", (tail[:end.start()] if end else tail).lower())
+        found = list(dict.fromkeys(w for w in words if w in vocabulary))
+        if len(found) >= 2:
+            return found
+    return None
+
+
+def runtime_evidence(level: str, out: CompletionOutcome, *, local: bool,
+                     vocabulary: set[str]) -> dict[str, Any] | None:
+    """Why a listed level's 4xx is a limit of the serving runtime, or None
+    (#393): the target is on this machine or a private network (the test
+    ``security.tls`` uses). The values the error lists, when it lists them,
+    go with it as evidence. A remote endpoint's list alone proves nothing: a
+    vendor API serving another model lists that model's values the same way,
+    so there the level stays ``rejected``."""
+    if not local:
+        return None
+    evidence: dict[str, Any] = {"runtime_evidence": "local_host"}
+    values = enumerated_levels(out.error_message, vocabulary)
+    if values is not None and level not in values:
+        evidence["runtime_values"] = values
+    return evidence
 
 
 def planned_calls(control: ReasoningControl | None, *, has_baseline: bool) -> int:
@@ -251,9 +298,21 @@ class ReasoningSupportDetector(Detector):
                            await asyncio.gather(*(send(ctx.client, lv) for lv in candidates)),
                            strict=True))
 
+        local = is_local_host(ctx.target.base_url)
+        vocabulary = set(levels)
+        runtime: dict[str, dict[str, Any]] = {}
+
         def classify(lv: str, base: CompletionOutcome | None = None) -> str:
-            return classify_level(lv in supported, outs[lv], control=control,
-                                  repeat=repeats.get(lv), baseline=base, native=native)
+            key = classify_level(lv in supported, outs[lv], control=control,
+                                 repeat=repeats.get(lv), baseline=base, native=native)
+            if key == "rejected":
+                # A baseline that answers decides first; without one, a
+                # local runtime's refusal is a limit of the runtime.
+                why = runtime_evidence(lv, outs[lv], local=local, vocabulary=vocabulary)
+                if why is not None:
+                    runtime[lv] = why
+                    return "rejected_by_runtime"
+            return key
 
         # A trusted baseline on the same protocol tells a relay that drops a
         # level from a model that never took it, a translation layer from
@@ -261,7 +320,8 @@ class ReasoningSupportDetector(Detector):
         baseline: dict[str, CompletionOutcome] = {}
         base_control: CompletionOutcome | None = None
         open_levels = [lv for lv in levels
-                       if classify(lv) in ("rejected", "accepted_unsupported_translated")]
+                       if classify(lv) in ("rejected", "rejected_by_runtime",
+                                           "accepted_unsupported_translated")]
         check_control = control == "not_validated" and control_ref.validates
         if (open_levels or check_control) and ctx.baseline_client is not None \
                 and ctx.baseline is not None and detect_api(ctx.baseline) == protocol:
@@ -284,13 +344,15 @@ class ReasoningSupportDetector(Detector):
             key = classify(lv, baseline.get(lv))
             table[lv] = key
             result.findings.append(self._level_finding(
-                lv, key, lv in supported, outs[lv], repeats.get(lv), baseline.get(lv), secrets_
+                lv, key, lv in supported, outs[lv], repeats.get(lv), baseline.get(lv), secrets_,
+                runtime.get(lv) if key == "rejected_by_runtime" else None,
             ))
         result.evidence.update({
             "levels_probed": table,
             "control": control,
             "protocol": protocol,
             "native_protocol": native,
+            "local_host": local,
             "param_path": param_path,
             "calls": calls,
         })
@@ -329,6 +391,7 @@ class ReasoningSupportDetector(Detector):
         repeat: CompletionOutcome | None,
         baseline: CompletionOutcome | None,
         secrets_: list[str | None],
+        runtime: dict[str, Any] | None = None,
     ) -> Finding:
         evidence: dict[str, Any] = {
             "level": level,
@@ -338,6 +401,8 @@ class ReasoningSupportDetector(Detector):
         }
         if out.error_message and not out.ok:
             evidence["error"] = redact_text(out.error_message, extra_secrets=secrets_)[:_PREVIEW]
+        if runtime:
+            evidence.update(runtime)
         if repeat is not None:
             evidence["repeat_status_code"] = repeat.status_code
         if baseline is not None:
@@ -353,6 +418,10 @@ class ReasoningSupportDetector(Detector):
         elif key in ("rejected", "dropped_by_relay"):
             recommendation = ("A conformant relay forwards every effort level the claimed "
                               "model supports.")
+        elif key == "rejected_by_runtime":
+            recommendation = ("The local runtime refuses a level the claimed model "
+                              "documents: a limit of the runtime, not evidence of another "
+                              "model. Update the runtime, or use a level it lists.")
         return SCALE.finding(
             LEVEL,
             key,

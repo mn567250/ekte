@@ -698,6 +698,8 @@ In compare mode, the levels that are rejected or accepted off the native
 protocol go to the baseline too, which tells a relay that drops a level from a
 limit of the model; an accepted control goes to the baseline as well.
 
+Without a baseline, a level the knowledge base lists that is refused with a 4xx by a host on this machine or a private network (the test `security.tls` uses) is a limit of the serving runtime, for example a local server that validates the effort against its own list: it is informational and does not raise the risk or cap the score. The values the error lists, when it lists them, are kept as evidence. A remote endpoint's list of values is no such evidence, since a vendor API serving another model lists that model's values the same way, so there the level stays rejected.
+
 | Check | Outcome | Status | Effect |
 |---|---|---|---|
 | `reasoning_support.control` | The invalid effort value was rejected with a 4xx while a level the knowledge base lists was accepted: the parameter reaches a validating endpoint; not counted. | Info | Not counted |
@@ -711,6 +713,7 @@ limit of the model; an accepted control goes to the baseline as well.
 |  | A level the knowledge base does not list was refused with a 4xx. | Pass | 100 pts |
 |  | A level the knowledge base does not list was refused, but so was every level it lists, so the refusal may concern the request; not counted. | Inconclusive · Low | Not counted |
 |  | A level the knowledge base lists was rejected with a 4xx, with no baseline to compare. | Warning · Medium | 30 pts |
+|  | A level the knowledge base lists was rejected with a 4xx by a local or private-network host: a limit of the serving runtime; not counted. | Info | Not counted |
 |  | A level the knowledge base lists was rejected with a 4xx, while the baseline accepts it. | Fail · Medium | 15 pts |
 |  | A level the knowledge base lists was rejected by the baseline too: a limit of the model; not counted. | Info | Not counted |
 |  | A level the claimed model refuses was accepted on two calls, while the invalid value was rejected, on the vendor's native protocol or with the baseline refusing it: another model is served. | Fail · High | 0 pts |

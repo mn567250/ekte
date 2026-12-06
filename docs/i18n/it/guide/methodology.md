@@ -746,6 +746,8 @@ a medio. In modalità confronto, i livelli rifiutati o accettati fuori dal
 protocollo nativo vanno anche alla baseline, che distingue un relay che scarta un
 livello da un limite del modello; anche un controllo accettato va alla baseline.
 
+Senza riferimento, un livello elencato nella base di conoscenza che un host di questa macchina o di una rete privata (lo stesso test di `security.tls`) rifiuta con un 4xx è un limite del runtime che serve il modello, per esempio un server locale che convalida lo sforzo sulla propria lista: è informativo e non alza il rischio né limita il punteggio. I valori elencati dall'errore sono conservati come prova. L'elenco di valori di un endpoint remoto non è una tale prova, perché un'API del fornitore che serve un altro modello elenca i valori di quel modello allo stesso modo; lì il livello resta rifiutato.
+
 | Controllo | Esito | Stato | Effetto |
 |---|---|---|---|
 | `reasoning_support.control` | Il valore di effort non valido è stato rifiutato con un 4xx mentre un livello elencato dalla base di conoscenza veniva accettato: il parametro raggiunge un endpoint che lo valida; non conteggiato. | Info | Non conteggiato |
@@ -759,6 +761,7 @@ livello da un limite del modello; anche un controllo accettato va alla baseline.
 |  | Un livello non elencato nella base di conoscenza è stato respinto con un 4xx. | Superato | 100 pt |
 |  | Un livello non elencato dalla base di conoscenza è stato respinto, ma lo sono stati anche tutti quelli elencati, quindi il rifiuto può riguardare la richiesta; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
 |  | Un livello elencato nella base di conoscenza è stato rifiutato con un 4xx, senza un riferimento con cui confrontare. | Avviso · Media | 30 pt |
+|  | Un livello elencato nella base di conoscenza è stato rifiutato con un 4xx da un host locale o di rete privata: un limite del runtime che serve il modello; non conteggiato. | Info | Non conteggiato |
 |  | Un livello elencato nella base di conoscenza è stato rifiutato con un 4xx, mentre il riferimento lo accetta. | Fallito · Media | 15 pt |
 |  | Un livello elencato nella base di conoscenza è stato rifiutato anche dal riferimento: un limite del modello; non conteggiato. | Info | Non conteggiato |
 |  | Un livello che il modello dichiarato rifiuta è stato accettato in due chiamate, mentre il valore non valido veniva rifiutato, sul protocollo nativo del fornitore o con la baseline che lo rifiuta: viene servito un altro modello. | Fallito · Alta | 0 pt |

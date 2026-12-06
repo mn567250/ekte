@@ -32,6 +32,7 @@ from ekte.detectors.reasoning_support import (
     LEVEL,
     SCALE,
     ReasoningSupportDetector,
+    enumerated_levels,
 )
 from ekte.knowledge.schema import KNOWN_EFFORTS
 from ekte.models import (
@@ -575,3 +576,115 @@ async def test_a_baseline_refusing_the_level_makes_it_high_on_any_protocol(
     assert _high(result) == ["reasoning_support.level.max"]
     assert _sent_efforts(base) == ["max"]
     assert result.baseline_compared is True
+
+
+# --------------------------------------------------------------------------- #
+# A listed level refused by a local runtime is a limit of the runtime (#393)
+# --------------------------------------------------------------------------- #
+_LM_STUDIO = ("Invalid value for 'reasoning_effort': 'max'. "
+              "Supported values: none, minimal, low, medium, high, xhigh")
+
+
+@pytest.mark.parametrize(
+    ("error", "values"),
+    [
+        (_LM_STUDIO, ["none", "minimal", "low", "medium", "high", "xhigh"]),
+        ("Unsupported value: 'reasoning_effort' does not support 'high' with this model. "
+         "Supported values are: 'low', 'medium'.", ["low", "medium"]),
+        ("reasoning.effort: Input should be one of 'low', 'medium'; got 'high'.",
+         ["low", "medium"]),
+        ("Invalid value 'max'.", None),
+        ("Supported values: low", None),
+        (None, None),
+    ],
+)
+def test_enumerated_levels(error, values):
+    assert enumerated_levels(error, set(ALL)) == values
+
+
+def test_the_runtime_rejection_row_is_not_counted():
+    row = SCALE.get(LEVEL, "rejected_by_runtime")
+    assert (row.score, row.status, row.severity) == (None, Status.INFO, Severity.INFO)
+
+
+def _local(ctx: AuditContext, base_url: str = "http://127.0.0.1:1234/v1") -> AuditContext:
+    ctx.target = ctx.target.model_copy(update={"base_url": base_url})
+    return ctx
+
+
+def _verdict(result: DetectorResult):
+    dims = build_dimensions([result], None)
+    return build_verdict([result], dims, profile_matched=True, used_judge=False,
+                         used_baseline=False)
+
+
+async def test_a_local_runtime_rejecting_a_listed_level_does_not_cap_the_run(
+    reasoning_audit_context, reasoning_server
+):
+    """The original run: LM Studio refuses ``max``, which the profile lists,
+    with its own list of values; the only finding capped the run at 69/D."""
+    reasoning_server.reasoning_efforts = ["low", "medium", "high"]
+    reasoning_audit_context.profile = reasoning_profile(
+        reasoning_control(efforts=["low", "medium", "high", "max"]))
+    serve = reasoning_server._chat_response
+
+    def lm_studio(body: dict) -> httpx.Response:
+        if body.get("reasoning_effort") == "max":
+            return httpx.Response(400, json={"error": {"message": _LM_STUDIO}})
+        return serve(body)
+
+    reasoning_server._chat_response = lm_studio  # type: ignore[method-assign]
+    remote = await _run(reasoning_audit_context)
+    assert _levels(remote)["max"] == "rejected"
+    capped = _verdict(remote)
+    assert capped.risk_level == RiskLevel.MEDIUM and capped.overall_score == 69.0 and capped.score_cap is not None
+
+    result = await _run(_local(reasoning_audit_context))
+    assert _levels(result)["max"] == "rejected_by_runtime"
+    finding = next(f for f in result.findings if f.subject == "max")
+    assert finding.status == Status.INFO and finding.severity == Severity.INFO
+    assert finding.evidence["runtime_evidence"] == "local_host"
+    assert finding.evidence["runtime_values"] == ["none", "minimal", "low", "medium",
+                                                  "high", "xhigh"]
+    assert "runtime" in (finding.recommendation or "")
+    assert result.evidence["local_host"] is True
+    assert result.score == 100.0 and result.status == Status.PASS
+    verdict = _verdict(result)
+    assert verdict.risk_level == RiskLevel.CLEAN
+    assert verdict.score_cap is None and verdict.overall_score == 100.0
+
+
+@pytest.mark.parametrize("base_url", ["http://192.168.1.20:8000/v1", "http://gpu.lan/v1",
+                                      "http://localhost:11434/v1"])
+async def test_a_private_host_rejection_without_a_list_is_a_runtime_limit(
+    reasoning_audit_context, reasoning_server, base_url
+):
+    _answer_with(reasoning_server, {"high": 400})  # "status 400": no list of values
+    result = await _run(_local(reasoning_audit_context, base_url))
+    assert _levels(result)["high"] == "rejected_by_runtime"
+    finding = next(f for f in result.findings if f.subject == "high")
+    assert "runtime_values" not in finding.evidence
+
+
+async def test_a_remote_relay_listing_values_stays_rejected(
+    reasoning_audit_context, reasoning_server
+):
+    """A vendor API serving another model lists that model's values the same
+    way, so a remote list alone is no runtime evidence."""
+    reasoning_server.reasoning_efforts = ["low", "medium"]
+    result = await _run(reasoning_audit_context)
+    finding = next(f for f in result.findings if f.subject == "high")
+    assert finding.outcome == "rejected" and finding.severity == Severity.MEDIUM
+    assert "runtime_evidence" not in finding.evidence
+    assert result.evidence["local_host"] is False
+
+
+async def test_a_baseline_accepting_the_level_still_decides_on_a_local_target(
+    reasoning_audit_context, reasoning_server
+):
+    reasoning_server.reasoning_efforts = ["low", "medium"]
+    base = MockServer.for_reasoning(reasoning_control(), reasoning_efforts=["low", "medium",
+                                                                             "high"])
+    result = await _with_baseline(_local(reasoning_audit_context), base, _run)
+    assert _levels(result)["high"] == "dropped_by_relay"
+    assert _sent_efforts(base) == ["high"]

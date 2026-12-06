@@ -743,6 +743,8 @@ aceptados fuera del protocolo nativo también van a la línea base, lo que
 distingue un relay que descarta un nivel de un límite del modelo; un control
 aceptado también va a la línea base.
 
+Sin referencia, un nivel que la base de conocimiento incluye y que un host de esta máquina o de una red privada (la misma prueba que usa `security.tls`) rechaza con un 4xx es un límite del entorno de ejecución que sirve el modelo, por ejemplo un servidor local que valida el esfuerzo con su propia lista: es informativo y no eleva el riesgo ni limita la puntuación. Los valores que enumera el error se conservan como prueba. La lista de valores de un endpoint remoto no es tal prueba, porque una API del proveedor que sirve otro modelo enumera los valores de ese modelo del mismo modo; allí el nivel sigue rechazado.
+
 | Comprobación | Resultado | Estado | Efecto |
 |---|---|---|---|
 | `reasoning_support.control` | El valor de esfuerzo no válido se rechazó con un 4xx mientras se aceptaba un nivel que la base de conocimiento lista: el parámetro llega a un endpoint que lo valida; no se cuenta. | Info | No computa |
@@ -756,6 +758,7 @@ aceptado también va a la línea base.
 |  | Se rechazó con un 4xx un nivel que la base de conocimiento no incluye. | Correcto | 100 pts |
 |  | Se rechazó un nivel que la base de conocimiento no lista, pero también todos los que lista, así que el rechazo puede deberse a la solicitud; no se cuenta. | No concluyente · Baja | No computa |
 |  | Se rechazó con un 4xx un nivel que la base de conocimiento incluye, sin referencia con la que comparar. | Advertencia · Media | 30 pts |
+|  | Se rechazó con un 4xx un nivel que la base de conocimiento incluye, desde un host local o de red privada: un límite del entorno de ejecución que sirve el modelo; no se cuenta. | Info | No computa |
 |  | Se rechazó con un 4xx un nivel que la base de conocimiento incluye, mientras que la referencia lo acepta. | Fallo · Media | 15 pts |
 |  | La referencia también rechazó un nivel que la base de conocimiento incluye: un límite del modelo; no se cuenta. | Info | No computa |
 |  | Un nivel que el modelo declarado rechaza se aceptó en dos llamadas, mientras se rechazaba el valor no válido, en el protocolo nativo del proveedor o con la línea base rechazándolo: se sirve otro modelo. | Fallo · Alta | 0 pts |
