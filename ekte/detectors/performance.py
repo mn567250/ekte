@@ -23,6 +23,16 @@ No reasoning-effort parameter is sent, so a reasoning model thinks at its
 default effort (the report says so); the reasoning detectors are the ones that
 send effort levels, and only from a profile's ``reasoning_control``.
 
+A reasoning model can spend the whole output budget on thinking (#394). When the
+target streams its reasoning, TTFT and decode are timed from the first token of
+either kind (reasoning or content) and the decode rate counts the reasoning
+tokens, labelled "reasoning included" in the findings; the per-request
+``ttft_ms`` / ``decode_tps_*`` the report and its charts keep stay content-only,
+so stored runs compare as before. When the reasoning is hidden and no visible
+token arrived, TTFT and decode are ``not_assessed`` and the finding names the
+budget. The budget itself is never raised: it is part of the measurement, and
+a larger one would change both cost and comparability with earlier runs.
+
 The probe scores the performance dimension, mostly on *consistency* — steady
 latency, TTFT and throughput, few failures, little slowdown under load — so an
 endpoint that is slow but steady (a local or self-hosted model) is not marked
@@ -39,6 +49,7 @@ from __future__ import annotations
 import hashlib
 import secrets
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 
 from ekte import prompts
 from ekte.config import AuditOptions
@@ -61,20 +72,25 @@ from ekte.detectors.perf_probe import r as _r
 from ekte.detectors.perf_probe import signed as _signed
 from ekte.detectors.perf_probe import tail_key as _tail_key
 from ekte.detectors.perf_probe import tail_ratio as _tail_ratio
+from ekte.detectors.reasoning_probe import CHARS_PER_TOKEN
 from ekte.detectors.scale import Scale, outcome
 from ekte.knowledge.schema import PerformanceReference
 from ekte.models import (
+    CompletionOutcome,
     DetectorResult,
     Dimension,
     EndpointPerformance,
+    Finding,
     RequestRecord,
     RequestSpec,
     Severity,
     Status,
 )
 from ekte.perf import summarize_endpoint
+from ekte.perf.recorder import _decode_tps as decode_rate
 from ekte.perf.recorder import last_record
 from ekte.perf.summary import failed_seqs, hidden_reasoning
+from ekte.utils.stats import percentile
 
 __all__ = [
     "PINGS",
@@ -122,6 +138,51 @@ def estimated_calls(options: AuditOptions, *, has_baseline: bool) -> int:
 
 _consistency = consistency_outcomes
 
+# The consistency titles when TTFT and decode count reasoning tokens (#394).
+FIRST_TOKEN_ANY = "First token (reasoning included)"
+DECODE_ANY = "Decode throughput (reasoning included)"
+perf_probe.CONSISTENCY_TITLE.setdefault(
+    FIRST_TOKEN_ANY, "First token consistency (reasoning included)"
+)
+perf_probe.CONSISTENCY_TITLE.setdefault(
+    DECODE_ANY, "Decode throughput consistency (reasoning included)"
+)
+
+# TTFT and decode could not be measured: the output budget went to reasoning.
+REASONING_BUDGET_ADVICE = (
+    "The model spent the probe's output budget on reasoning before any visible token, and "
+    "the relay does not stream the reasoning: raise --performance-max-tokens (for example "
+    "to 1024) to leave room for the answer, or audit through an endpoint that streams the "
+    "reasoning."
+)
+
+
+@dataclass
+class _AnyKind:
+    """A streamed probe request timed from its first token of either kind."""
+
+    first_ms: float | None
+    decode_tps: float | None
+    reasoning: bool  # reasoning deltas were streamed
+
+
+def _any_kind(outcome: CompletionOutcome, record: RequestRecord) -> _AnyKind:
+    """First token of either kind (reasoning or content, as the streaming
+    detector times it) and the decode rate after it, counting the reasoning
+    tokens: the reported output tokens (which include them), else the visible
+    tokens plus the streamed reasoning text at :data:`CHARS_PER_TOKEN`."""
+    first = min(
+        (t for t in (outcome.ttft_ms, outcome.first_reasoning_ms) if t is not None), default=None
+    )
+    tokens = record.output_tokens_reported
+    if tokens is None:
+        tokens = (record.output_tokens_local or 0) + round(outcome.reasoning_chars / CHARS_PER_TOKEN)
+    return _AnyKind(
+        first_ms=first,
+        decode_tps=decode_rate(tokens, outcome.duration_ms, first),
+        reasoning=outcome.first_reasoning_ms is not None,
+    )
+
 
 # Consistency first: an endpoint that is slow but steady scores well.
 SCALE = Scale(
@@ -131,7 +192,13 @@ SCALE = Scale(
             label="None of the probe requests succeeded."),
     *_consistency("performance.latency_consistency", "Latency"),
     *_consistency("performance.ttft_consistency", "Time to first token"),
+    outcome("performance.ttft_consistency", "not_assessed", None, Status.INFO,
+            label="Not assessed: the output budget went to hidden reasoning before any "
+            "visible token."),
     *_consistency("performance.throughput_consistency", "Throughput"),
+    outcome("performance.throughput_consistency", "not_assessed", None, Status.INFO,
+            label="Not assessed: the output budget went to hidden reasoning before any "
+            "visible token."),
     *error_outcomes(),
     *load_outcomes(),
     outcome("performance.cache_hit", "cached", 60, Status.WARN, Severity.LOW,
@@ -146,6 +213,11 @@ SCALE = Scale(
             label="Much faster than the reference (consistent with a smaller model)."),
     outcome("performance.reasoning", "hidden_reasoning", None, Status.INFO,
             label="The model spends hidden reasoning tokens; TTFT includes thinking."),
+    outcome("performance.reasoning", "streamed_reasoning", None, Status.INFO,
+            label="The model streams its reasoning; TTFT and decode count reasoning tokens."),
+    outcome("performance.reasoning", "budget_spent", None, Status.INFO,
+            label="The output budget went to hidden reasoning; TTFT and decode were not "
+            "measured."),
     outcome("performance.relay_overhead", "compared", None, Status.INFO,
             label="Latency compared with the trusted baseline (informational)."),
     outcome("performance.skipped", "disabled", None, Status.INFO,
@@ -169,6 +241,9 @@ class PerformanceDetector(Detector):
         self._counter = 0
         # The suite caps the probe below the consistency minimum (set per run).
         self._capped = False
+        # Per streamed request (by seq): timed from the first token of either kind.
+        self._any: dict[int, _AnyKind] = {}
+        self._max_tokens = 0
 
     # -- request building --------------------------------------------------- #
     def _spec(self, max_tokens: int, *, stream: bool) -> RequestSpec:
@@ -193,6 +268,8 @@ class PerformanceDetector(Detector):
         record = last_record()
         if record is None:
             return None
+        if stream and outcome.ok:
+            self._any[record.seq] = _any_kind(outcome, record)
         # A verbatim repeat of an earlier answer to a unique prompt is a cache hit.
         text = (outcome.content or "").strip()
         if outcome.ok and text:
@@ -226,6 +303,8 @@ class PerformanceDetector(Detector):
         recorder, attached = perf_probe.attach_recorder(ctx, endpoints)
         first = len(recorder.records)
         max_tokens = max(1, opts.performance_max_tokens)
+        self._max_tokens = max_tokens
+        self._any = {}
         conc = max(1, opts.reliability_concurrency)
         burst = burst_size(opts, n)
         modes = probe_modes(opts)
@@ -297,7 +376,34 @@ class PerformanceDetector(Detector):
         baseline = summaries.get("baseline")
         head = self._headline(target)
         head["mode"] = "stream" if stream else "non_stream"
-        if target.successes and stream:
+        pool = self._pool(records, stream)
+        streamed = self._reasoning_streamed(pool) if stream else 0
+        spent = stream and not streamed and self._budget_spent(pool)
+        first: float | None = None
+        tps: float | None = None
+        if streamed:
+            clean = [self._any[r.seq] for r in pool if r.ok and not r.cached and r.seq in self._any]
+            first = _r(percentile([a.first_ms for a in clean if a.first_ms], 50))
+            tps = _r(percentile([a.decode_tps for a in clean if a.decode_tps], 50))
+            head.update(ttft_basis="first_token_any_kind", reasoning_streamed=streamed,
+                        first_token_p50_ms=first, decode_tps_any_p50=tps)
+        elif spent:
+            head.update(not_measured="reasoning_budget", max_tokens=self._max_tokens)
+        if target.successes and streamed:
+            summary = (
+                f"{target.successes} of {target.requests} probe requests succeeded; "
+                f"p50 latency {_fmt(target.latency_ms.p50, 'ms')}, "
+                f"p50 first token (reasoning included) {_fmt(first, 'ms')}, "
+                f"p50 decode (reasoning included) {_fmt(tps, 'tok/s')}."
+            )
+        elif target.successes and spent:
+            summary = (
+                f"{target.successes} of {target.requests} probe requests succeeded; "
+                f"p50 latency {_fmt(target.latency_ms.p50, 'ms')}; TTFT and decode not "
+                f"measured: the {self._max_tokens}-token output budget went to reasoning "
+                "before any visible token."
+            )
+        elif target.successes and stream:
             summary = (
                 f"{target.successes} of {target.requests} probe requests succeeded; "
                 f"p50 latency {_fmt(target.latency_ms.p50, 'ms')}, "
@@ -361,20 +467,7 @@ class PerformanceDetector(Detector):
                 )
 
         probe_records = [r for r in records if r.op == "complete"]
-        if hidden_reasoning(probe_records):
-            result.findings.append(
-                SCALE.finding(
-                    "performance.reasoning",
-                    "hidden_reasoning",
-                    title="Reasoning tokens in the probe",
-                    summary="The model spends hidden reasoning tokens: TTFT is the time to the "
-                    "first visible token and includes thinking. ekte sets no reasoning "
-                    "effort, so the model thinks at its default effort.",
-                    evidence={
-                        "reasoning_tokens": sum(r.reasoning_tokens or 0 for r in probe_records),
-                    },
-                )
-            )
+        self._reasoning_finding(result, probe_records, pool, streamed=streamed, spent=spent)
 
         if baseline is not None:
             result.baseline_compared = baseline.successes > 0
@@ -383,9 +476,78 @@ class PerformanceDetector(Detector):
         elif reference is not None:
             self._kb_reference(result, target, reference, stream=stream)
 
-    # -- consistency ---------------------------------------------------------- #
+    def _reasoning_finding(
+        self,
+        result: DetectorResult,
+        probe_records: Sequence[RequestRecord],
+        pool: Sequence[RequestRecord],
+        *,
+        streamed: int,
+        spent: bool,
+    ) -> None:
+        """What reasoning did to the timings: streamed (TTFT and decode count it),
+        hidden with the budget spent (not measured), or hidden (TTFT includes it)."""
+        if not streamed and not hidden_reasoning(probe_records):
+            return
+        default = " ekte sets no reasoning effort, so the model thinks at its default effort."
+        evidence: dict[str, int | str | None] = {
+            "reasoning_tokens": sum(r.reasoning_tokens or 0 for r in probe_records),
+        }
+        requests = len([r for r in pool if not r.retried])
+        if streamed:
+            key, title = "streamed_reasoning", "Reasoning streamed in the probe"
+            summary = (
+                f"The model streams its reasoning ({streamed} of {requests} probe requests): "
+                "TTFT is the time to the first token of either kind (reasoning or content) and "
+                "the decode rate counts the reasoning tokens." + default
+            )
+            evidence.update(reasoning_streamed=streamed, requests=requests)
+        elif spent:
+            key, title = "budget_spent", "Output budget spent on reasoning"
+            summary = (
+                f"The model spent the {self._max_tokens}-token output budget on hidden reasoning: "
+                "no visible token arrived, so TTFT and decode were not measured." + default
+            )
+            evidence.update(max_tokens=self._max_tokens, requests=requests)
+        else:
+            key, title = "hidden_reasoning", "Reasoning tokens in the probe"
+            summary = (
+                "The model spends hidden reasoning tokens: TTFT is the time to the first visible "
+                "token and includes thinking." + default
+            )
+        result.findings.append(
+            SCALE.finding(
+                "performance.reasoning", key, title=title, summary=summary, evidence=evidence,
+                recommendation=REASONING_BUDGET_ADVICE if spent else None,
+            )
+        )
+
+    # -- reasoning-model timing (#394) --------------------------------------- #
     @staticmethod
+    def _pool(records: Sequence[RequestRecord], stream: bool) -> list[RequestRecord]:
+        """The target's sequential probe requests in one mode."""
+        return [
+            r for r in records
+            if r.endpoint == "target" and r.phase == "probe" and r.op == "complete"
+            and r.stream == stream
+        ]
+
+    def _reasoning_streamed(self, pool: Sequence[RequestRecord]) -> int:
+        """Probe requests that streamed reasoning deltas (0: TTFT and decode stay
+        on the visible tokens)."""
+        return sum(1 for r in pool if r.ok and (a := self._any.get(r.seq)) and a.reasoning)
+
+    @staticmethod
+    def _budget_spent(pool: Sequence[RequestRecord]) -> bool:
+        """Hidden reasoning, and no clean request got a visible token."""
+        clean = [r for r in pool if r.ok and not r.cached and not r.retried]
+        return (
+            bool(clean) and hidden_reasoning(clean) and all(r.ttft_ms is None for r in clean)
+        )
+
+    # -- consistency ---------------------------------------------------------- #
     def _consistency_findings(
+        self,
         result: DetectorResult,
         records: Sequence[RequestRecord],
         *,
@@ -394,23 +556,44 @@ class PerformanceDetector(Detector):
     ) -> None:
         """Tail ratios of the target's sequential probe requests in the headline
         mode; each finding counts the requests it left out and why."""
-        pool = [
-            r for r in records
-            if r.endpoint == "target" and r.phase == "probe" and r.op == "complete"
-            and r.stream == stream
-        ]
+        pool = self._pool(records, stream)
         metrics: list[tuple[str, str, str, Callable[[RequestRecord], float | None], bool, str | None]] = [
             ("performance.latency_consistency", "Latency", "ms",
              lambda r: r.duration_ms, False, None),
         ]
-        if stream:
+        streamed = self._reasoning_streamed(pool) if stream else 0
+        clean = [r for r in pool if r.ok and not r.cached and not r.retried]
+        hidden = bool(clean) and not streamed and hidden_reasoning(clean)
+        if streamed:
+            # Timed from the first token of either kind, reasoning tokens counted.
+            def first_any(r: RequestRecord) -> float | None:
+                a = self._any.get(r.seq)
+                return a.first_ms if a else None
+
+            def decode_any(r: RequestRecord) -> float | None:
+                a = self._any.get(r.seq)
+                return a.decode_tps if a else None
+
+            metrics.append(("performance.ttft_consistency", FIRST_TOKEN_ANY, "ms",
+                            first_any, False, advice.NO_STREAM_DELTAS))
+            metrics.append(("performance.throughput_consistency", DECODE_ANY, "tok/s",
+                            decode_any, True, advice.TOO_SHORT_FOR_DECODE))
+        elif stream and hidden and all(r.ttft_ms is None for r in clean):
+            # Not one visible token: the budget went to hidden reasoning.
+            for check, what in (("performance.ttft_consistency", "Time to first token"),
+                                ("performance.throughput_consistency", "Decode throughput")):
+                result.findings.append(self._not_assessed(check, what, pool))
+        elif stream:
+            # A visible token on some requests only: the rest spent the budget on
+            # hidden reasoning (when the usage says so), else the relay did not stream.
+            no_ttft_advice = REASONING_BUDGET_ADVICE if hidden else advice.NO_STREAM_DELTAS
             metrics.append(("performance.ttft_consistency", "Time to first token", "ms",
-                            lambda r: r.ttft_ms, False, advice.NO_STREAM_DELTAS))
+                            lambda r: r.ttft_ms, False, no_ttft_advice))
             # No TTFT means no decode speed either; with a TTFT, the answer was too short.
             no_ttft = sum(1 for r in pool if r.ok and not r.cached and r.ttft_ms is None)
             metrics.append(("performance.throughput_consistency", "Decode throughput", "tok/s",
                             lambda r: r.decode_tps_local, True,
-                            advice.NO_STREAM_DELTAS if no_ttft else advice.TOO_SHORT_FOR_DECODE))
+                            no_ttft_advice if no_ttft else advice.TOO_SHORT_FOR_DECODE))
         else:
             metrics.append(("performance.throughput_consistency", "End-to-end throughput",
                             "tok/s", lambda r: r.e2e_tps_local, True, advice.FAILURE_ADVICE["empty"]))
@@ -419,6 +602,28 @@ class PerformanceDetector(Detector):
                 SCALE, result, check, what, unit, pool, value, higher,
                 missing_advice=missing, capped=capped,
             )
+            if streamed and check != "performance.latency_consistency":
+                result.findings[-1].evidence.update(
+                    basis="first_token_any_kind", reasoning_streamed=streamed
+                )
+
+    def _not_assessed(self, check: str, what: str, pool: Sequence[RequestRecord]) -> Finding:
+        """TTFT or decode not assessed: the budget went to hidden reasoning."""
+        live = [r for r in pool if not r.retried]
+        clean = [r for r in live if r.ok and not r.cached]
+        return SCALE.finding(
+            check, "not_assessed",
+            title=perf_probe.CONSISTENCY_TITLE[what],
+            summary=f"Not assessed: {len(clean)} of {len(live)} probe requests spent the "
+            f"{self._max_tokens}-token output budget on hidden reasoning before any visible "
+            "token.",
+            evidence={
+                "samples": 0, "requests": len(live), "missing": len(clean),
+                "reason": "reasoning_budget", "max_tokens": self._max_tokens,
+            },
+            recommendation=REASONING_BUDGET_ADVICE,
+            calls=[r.seq for r in live],
+        )
 
     # -- reference speed ---------------------------------------------------- #
     @staticmethod
