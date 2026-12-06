@@ -303,6 +303,14 @@ ekte has three eras:
 
 ### Fixed
 
+- **Knowledge base: `embed-v4.0` accepts images, not only text** ([#384](https://github.com/mn567250/ekte/issues/384)).
+  The Cohere profile now lists `modalities: [text, image]`, as Cohere's model
+  table gives "Text, Images, Mixed texts/images (i.e. PDFs)", and its notes
+  cite that table with the date checked. Like the other image-capable
+  embedding profiles it does not list `pdf`. Verdicts do not change:
+  embedding audits read only `embedding_dimensions`, and the chat `vision`
+  detector does not apply to an embedding model.
+
 - **Web UI: three tables no longer override the shared Table style** ([#388](https://github.com/mn567250/ekte/issues/388)).
   The performance panel's "By prompt size" table filled only part of its
   frame, because `perf.js` injected its own width and wrapping rules. They are
