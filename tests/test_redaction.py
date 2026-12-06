@@ -79,3 +79,51 @@ async def test_client_redacts_key_in_error_body(client, mock_server):
     assert not outcome.ok
     assert key not in (outcome.error_message or "")
     assert key not in json.dumps(outcome.raw_error or {})
+
+
+# --------------------------------------------------------------------------- #
+# Home-directory paths (#395): an upstream traceback must not leak a user name
+# --------------------------------------------------------------------------- #
+TRACEBACK = (
+    'Traceback (most recent call last):\n'
+    '  File "/Users/alice/.lmstudio/extensions/backends/engine.py", line 12, in run\n'
+    '  File "/home/bob/venv/lib/python3.12/site-packages/x.py", line 3\n'
+    '  File "C:\\Users\\carol\\AppData\\Local\\lm\\y.py", line 7\n'
+    'ValueError: unsupported reasoning_effort'
+)
+
+
+def test_redact_paths_replaces_all_three_home_shapes():
+    out = redact_text(TRACEBACK)
+    for name in ("alice", "bob", "carol"):
+        assert name not in out
+    assert '"~/.lmstudio/extensions/backends/engine.py"' in out
+    assert '"~/venv/lib/python3.12/site-packages/x.py"' in out
+    assert '"~/AppData\\Local\\lm\\y.py"' in out
+
+
+def test_redact_paths_handles_json_escaped_and_bare_forms():
+    escaped = json.dumps({"detail": "C:\\Users\\carol\\AppData\\x.py and c:/users/dave/y"})
+    out = redact_text(escaped)
+    assert "carol" not in out and "dave" not in out
+    assert json.loads(out)["detail"] == "~/AppData\\x.py and ~/y"
+    assert redact_text("cwd is /home/erin") == "cwd is ~"
+    assert redact_text(redact_text(TRACEBACK)) == redact_text(TRACEBACK)
+
+
+def test_redact_paths_leaves_url_paths_and_plain_text_alone():
+    for text in ("https://relay.example/home/alice/v1", "a /users list", "see /home/ and /Users/"):
+        assert redact_text(text) == text
+
+
+async def test_client_redacts_home_paths_in_error_body(client, mock_server):
+    mock_server.chat_status = 500
+    mock_server.error_body = {"error": {"message": TRACEBACK, "type": "server_error"}}
+    outcome = await client.complete(
+        RequestSpec(messages=[{"role": "user", "content": "hi"}], max_tokens=16)
+    )
+    assert not outcome.ok
+    stored = (outcome.error_message or "") + json.dumps(outcome.raw_error or {})
+    for name in ("alice", "bob", "carol"):
+        assert name not in stored
+    assert "~/.lmstudio" in stored

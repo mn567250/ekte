@@ -10,6 +10,10 @@ Two sentinels are used so a redacted report can still carry meaning:
 * ``REDACTED_KEY`` masks the *caller's own* configured API key. The security
   detector looks for this sentinel to tell whether the relay echoed the key back
   — detection survives redaction without the raw key ever reaching a report.
+
+Home-directory prefixes (``/Users/<name>/``, ``/home/<name>/``,
+``C:\\Users\\<name>\\``) become ``~/``: an upstream traceback must not carry the
+operator's user name into a shared report or evidence file.
 """
 
 from __future__ import annotations
@@ -44,6 +48,28 @@ _SECRET_PATTERNS = [
     re.compile(r"\bAIza[A-Za-z0-9_\-]{20,}\b"),        # Google API keys
     re.compile(r"\bBearer\s+[A-Za-z0-9._\-]{8,}", re.IGNORECASE),
 ]
+
+# Home-directory prefixes that name a user: ``/Users/<x>``, ``/home/<x>`` and
+# ``C:\Users\<x>`` (any drive, any case; ``/`` or one or more backslashes, so a
+# JSON-escaped ``C:\\Users\\<x>\\`` in a raw body is caught too). Not preceded
+# by a word character, ``.`` or ``-``, so a URL path like ``host/home/x`` is left
+# alone. The optional trailing separator is consumed, so the result is ``~/rest``.
+_NAME = r"[^\s\\/\"'<>:;,()\[\]{}|]+"
+_HOME_PATTERNS = [
+    re.compile(rf"(?<![\w.\-])/(?:Users|home)/{_NAME}(?P<sep>/)?"),
+    re.compile(rf"(?<![\w.\-])[A-Za-z]:(?P<s>\\+|/)[Uu][Ss][Ee][Rr][Ss](?P=s){_NAME}(?P<sep>(?P=s))?"),
+]
+
+
+def _home(match: re.Match[str]) -> str:
+    return "~/" if match.group("sep") else "~"
+
+
+def redact_paths(text: str) -> str:
+    """Replace home-directory prefixes that name a user with ``~``."""
+    for pattern in _HOME_PATTERNS:
+        text = pattern.sub(_home, text)
+    return text
 
 
 # scrypt parameters for :func:`fingerprint_secret`. The salt is fixed (not per
@@ -81,7 +107,7 @@ def mask_secret(secret: str | None) -> str:
 
 
 def redact_text(text: str | None, *, extra_secrets: list[str | None] | None = None) -> str:
-    """Scrub any secret-looking substrings from free text.
+    """Scrub any secret-looking substrings and home-directory prefixes from free text.
 
     ``extra_secrets`` (typically the caller's own API key) are masked verbatim with
     :data:`REDACTED_KEY` *before* the generic patterns run, so an opaque/non-standard
@@ -95,7 +121,7 @@ def redact_text(text: str | None, *, extra_secrets: list[str | None] | None = No
             redacted = redacted.replace(secret, REDACTED_KEY)
     for pattern in _SECRET_PATTERNS:
         redacted = pattern.sub(REDACTED, redacted)
-    return redacted
+    return redact_paths(redacted)
 
 
 def redact_json(obj: Any, *, extra_secrets: list[str | None] | None = None) -> Any:
