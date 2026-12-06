@@ -1,0 +1,17 @@
+{
+ "strings": {
+  "Self-report: the model says its training data covers events 6 months before the claimed cutoff and not those 9 months after it.": "Egenrapport: modellen sier at treningsdataene dekker hendelser 6 måneder før den oppgitte kunnskapsgrensen og ikke dem 9 måneder etter.",
+  "Self-report: the model says its training data does not cover events 6 months before the claimed cutoff, as an earlier-cutoff model would answer: deducts its weight share of 100 points.": "Egenrapport: modellen sier at treningsdataene ikke dekker hendelser 6 måneder før den oppgitte kunnskapsgrensen, slik en modell med tidligere grense ville svart: trekker fra sin vektandel av 100 poeng.",
+  "Self-report: the model says its training data does not cover events 6 months before the claimed cutoff while the baseline says it does: deducts its weight share of 100 points.": "Egenrapport: modellen sier at treningsdataene ikke dekker hendelser 6 måneder før den oppgitte kunnskapsgrensen, mens referansen sier at de gjør det: trekker fra sin vektandel av 100 poeng.",
+  "Self-report: the model says its training data does not cover events 6 months before the claimed cutoff, but the baseline says so too: a knowledge-base problem, not relay evidence; no deduction.": "Egenrapport: modellen sier at treningsdataene ikke dekker hendelser 6 måneder før den oppgitte kunnskapsgrensen, men referansen sier det samme: et problem i kunnskapsbasen, ikke bevis mot reléet; ingen trekk.",
+  "Self-report: the model says its training data covers events 9 months after the claimed cutoff: recorded, not judged.": "Egenrapport: modellen sier at treningsdataene dekker hendelser 9 måneder etter den oppgitte kunnskapsgrensen: registrert, ikke vurdert.",
+  "No KNOWN or UNKNOWN self-report to judge by.": "Ingen KNOWN- eller UNKNOWN-egenrapport å vurdere.",
+  "Self-reported knowledge recency not given": "Egenrapportert kunnskapsaktualitet ikke oppgitt",
+  "Self-reported knowledge recency consistent": "Egenrapportert kunnskapsaktualitet stemmer",
+  "Self-reported knowledge recency past the cutoff": "Egenrapportert kunnskapsaktualitet etter grensen",
+  "Self-reported knowledge recency earlier on the baseline too": "Egenrapportert kunnskapsaktualitet tidligere også hos referansen",
+  "Self-reported knowledge recency earlier than the claimed model's, baseline consistent": "Egenrapportert kunnskapsaktualitet tidligere enn den oppgitte modellens, referansen stemmer",
+  "Self-reported knowledge recency earlier than the claimed model's": "Egenrapportert kunnskapsaktualitet tidligere enn den oppgitte modellens",
+  "This is the model's own report about its training data, not a test of what it knows: models often guess their cutoff, so treat it as weak evidence and weigh it with the other identity checks before suspecting the relay.": "Dette er modellens egen rapport om treningsdataene, ikke en test av hva den vet: modeller gjetter ofte sin egen kunnskapsgrense. Regn det som svakt bevis og vei det mot de andre identitetskontrollene før du mistenker reléet."
+ }
+}
