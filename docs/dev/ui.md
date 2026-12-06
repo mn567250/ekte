@@ -182,6 +182,15 @@ container), `--s-3` between its parts, and `--s-3` under a toggle
 border on a table of their own; `tests/a11y/test_tables.py` measures every
 table in every tab.
 
+**Width, labels and the pinned column** (issue 388) are `ekte.css`'s too: a
+table fills its frame (no script or page sets its width or wrapping); a column
+label breaks only between words, even where the container sets
+`overflow-wrap: anywhere` (the report); `.tbl.pin1` keeps the first column in
+view while a wide table scrolls (Analytics' `dataTable` gives every table
+`dt pin1`). `--tbl-bg` is the background of the box a table sits in
+(`--surface`; `--sunken` in an open `.disclosure-box`): the pinned column and
+the scroll box's edge covers paint it, so neither shows as a lighter strip.
+
 Where it is used: Analytics (every table), the Accessibility page's test steps
 (sort, filters in `steps.*`, each step's details with its test names behind a
 nested "Show N tests" disclosure), and the performance panel (`perf.js`): its

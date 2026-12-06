@@ -303,6 +303,19 @@ ekte has three eras:
 
 ### Fixed
 
+- **Web UI: three tables no longer override the shared Table style** ([#388](https://github.com/mn567250/ekte/issues/388)).
+  The performance panel's "By prompt size" table filled only part of its
+  frame, because `perf.js` injected its own width and wrapping rules. They are
+  gone. A report check's "Show all" table split its column labels inside words
+  ("ATTRIB / UTE"). Column labels now break only between words, whatever the
+  container sets. The pinned first column of an open Analytics "Show as
+  table" was lighter than the rest of the table. The pinned column is now
+  `.tbl.pin1` in `ekte.css`, and it and the scroll box's edge covers paint the
+  background of the box around the table. `tests/test_web_components.py`
+  fails on table rules in a script or a page's own pinned column;
+  `tests/a11y/test_tables.py` checks each table's width against its frame,
+  its column labels and its pinned column's background.
+
 - **`reasoning_channel` no longer calls an encrypted reasoning block unexpected text** ([#358](https://github.com/mn567250/ekte/issues/358)).
   An Anthropic answer whose reasoning came back only as a `redacted_thinking`
   block was judged "reasoning text where the native API returns none", a HIGH
