@@ -19,7 +19,7 @@
   remove suas chaves de API, outras sequências com aparência de chave (`sk-…`,
   `AIza…`, `Bearer …`) e os cabeçalhos sensíveis, e abrevia para `~/` os
   caminhos do diretório pessoal que nomeiam um usuário (`/Users/<nome>/`,
-  `/home/<nome>/`, `C:\Users\<nome>\`, inclusive escapados em JSON), para que
+  `/home/<nome>/`, `/var/home/<nome>/`, `C:\Users\<nome>\`, inclusive escapados em JSON), para que
   um erro de origem com o traceback de um servidor local não revele seu nome de
   usuário. Isso vale igualmente para mensagens de erro, corpos de erro brutos
   e, no arquivo de evidências, os corpos de requisições e respostas e os erros.

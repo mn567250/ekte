@@ -18,7 +18,7 @@
   bevisfiler) går først gjennom det samme filteret. Det fjerner API-nøklene
   dine, andre nøkkellignende strenger (`sk-…`, `AIza…`, `Bearer …`) og de
   sensitive headerne, og det forkorter stier i hjemmekatalogen som navngir en
-  bruker (`/Users/<navn>/`, `/home/<navn>/`, `C:\Users\<navn>\`, også
+  bruker (`/Users/<navn>/`, `/home/<navn>/`, `/var/home/<navn>/`, `C:\Users\<navn>\`, også
   JSON-escapet) til `~/`, slik at en oppstrømsfeil med en traceback fra en lokal
   server ikke avslører brukernavnet ditt. Det gjelder like mye feilmeldinger,
   rå feilkropper og, i bevisfilen, forespørsels- og svarkropper og feil.

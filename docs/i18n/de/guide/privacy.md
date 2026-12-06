@@ -17,7 +17,7 @@
   Beweisdateien), läuft zuerst durch denselben Filter. Er entfernt Ihre
   API-Schlüssel, andere schlüsselartige Zeichenketten (`sk-…`, `AIza…`,
   `Bearer …`) und die sensiblen Header und kürzt Pfade im Home-Verzeichnis, die
-  einen Benutzer nennen (`/Users/<name>/`, `/home/<name>/`,
+  einen Benutzer nennen (`/Users/<name>/`, `/home/<name>/`, `/var/home/<name>/`,
   `C:\Users\<name>\`, auch JSON-maskiert), zu `~/`, sodass ein Upstream-Fehler
   mit dem Traceback eines lokalen Servers Ihren Benutzernamen nicht preisgibt.
   Das gilt gleichermaßen für Fehlermeldungen, rohe Fehler-Bodies sowie in der

@@ -19,7 +19,7 @@
   claves de API, otras cadenas con aspecto de clave (`sk-…`, `AIza…`,
   `Bearer …`) y las cabeceras sensibles, y acorta a `~/` las rutas del
   directorio personal que nombran a un usuario (`/Users/<nombre>/`,
-  `/home/<nombre>/`, `C:\Users\<nombre>\`, también escapadas en JSON), de modo
+  `/home/<nombre>/`, `/var/home/<nombre>/`, `C:\Users\<nombre>\`, también escapadas en JSON), de modo
   que un error de origen con la traza de un servidor local no revela su nombre
   de usuario. Se aplica por igual a los mensajes de error, a los cuerpos de
   error sin procesar y, en el archivo de evidencias, a los cuerpos de

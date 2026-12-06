@@ -19,7 +19,7 @@
   d'API, les autres chaînes qui ressemblent à des clés (`sk-…`, `AIza…`,
   `Bearer …`) et les en-têtes sensibles, et il abrège en `~/` les chemins de
   répertoire personnel qui nomment un utilisateur (`/Users/<nom>/`,
-  `/home/<nom>/`, `C:\Users\<nom>\`, y compris échappés en JSON) : une erreur
+  `/home/<nom>/`, `/var/home/<nom>/`, `C:\Users\<nom>\`, y compris échappés en JSON) : une erreur
   amont contenant la trace d'un serveur local ne révèle pas votre nom
   d'utilisateur. Cela vaut pour les messages d'erreur, les corps d'erreur bruts
   et, dans le fichier de preuves, les corps des requêtes et réponses et les
