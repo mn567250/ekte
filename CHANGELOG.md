@@ -317,6 +317,16 @@ ekte has three eras:
 
 ### Fixed
 
+- **The healthy streaming summary names streamed reasoning**
+  ([#397](https://github.com/mn567250/ekte/issues/397)). With a reasoning
+  model the summary read "100 chunks over 11575 ms, first token at 8388 ms",
+  although the check timed the first token of either kind (the reasoning, at
+  512 ms) and the stream also carried 233 reasoning chunks. It now reads
+  "100 content chunks (+233 reasoning) over 11575 ms; first reasoning token at
+  512 ms, first content token at 8388 ms.", and the evidence gains
+  `reasoning_chunk_count` (and `first_reasoning_ms` on the finding). Streams
+  without reasoning keep the old text.
+
 - **`protocol.stop` reports a stop sequence that cut the reasoning**
   ([#396](https://github.com/mn567250/ekte/issues/396)). A local runtime that
   applies `stop` to the model's reasoning ended the response at the stop word

@@ -1,0 +1,6 @@
+{
+ "strings": {
+  "{chunk_count} content chunks (+{reasoning_chunk_count} reasoning) over {duration_ms} ms; first reasoning token at {first_reasoning_ms} ms, first content token at {ttft_ms} ms.": "共 {chunk_count} 个内容分片（另有 {reasoning_chunk_count} 个推理分片），耗时 {duration_ms} ms；首个推理 token 于 {first_reasoning_ms} ms 到达，首个内容 token 于 {ttft_ms} ms 到达。",
+  "{chunk_count} content chunks (+{reasoning_chunk_count} reasoning) over {duration_ms} ms; first reasoning token at {first_reasoning_ms} ms.": "共 {chunk_count} 个内容分片（另有 {reasoning_chunk_count} 个推理分片），耗时 {duration_ms} ms；首个推理 token 于 {first_reasoning_ms} ms 到达。"
+ }
+}

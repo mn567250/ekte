@@ -135,3 +135,19 @@ The cookbook preset table (https://tinker-docs.thinkingmachines.ai/cookbook/inkl
 
 ### Orchestrator notes after #396
 - Accepted: no retry; `stopped_in_reasoning` counted (WARN/LOW) also on local hosts — it is a real runtime defect for users, unlike #393 where a parameter gap was misread as identity evidence. Rule of thumb for later agents: downgrade on local hosts only when the finding would wrongly suggest model substitution, not when it reports a defect users would hit.
+
+### #397 streaming.healthy summary names streamed reasoning (branch `claude/umbrella-401-397-stream-summary`)
+**What changed.**
+- `ekte/models.py`: `CompletionOutcome.reasoning_chunk_count` (new, default 0; `chunk_count` stays content-only). Counted in all three stream loops (`ekte/clients/openai_compatible.py`, `anthropic.py`, `responses.py`) on each event that carries reasoning text (same condition that sets `first_reasoning_at`). `RequestRecord.chunk_count` (perf) untouched.
+- `ekte/detectors/streaming.py`: `_healthy_summary(out)`. No streamed reasoning → today's text, unchanged. Streamed reasoning → "N content chunks (+R reasoning) over D ms; first reasoning token at X ms, first content token at Y ms." (content part dropped when there is no content token). Finding evidence gains `reasoning_chunk_count` + `first_reasoning_ms` ONLY when reasoning was streamed (so the localized ALT template does not match plain streams); `result.evidence` always gets `reasoning_chunk_count`.
+- Wording: the summary gives both times separately instead of #394's "(reasoning included)" aggregate, since the issue asked for both; "content"/"reasoning" are the same words used in #394's strings.
+- i18n: `ekte/web/static/i18n.js` ALT `streaming.healthy` (2 pass templates, with/without content token); new fragment `ekte/i18n/locales/fragments/stream-reasoning/*.json` (8 languages). Main locale `streaming.healthy` templates unchanged (still the plain-stream fallback).
+- No methodology change: the docs describe the timing rule (already either-kind since earlier work), not the summary text. CHANGELOG `[Unreleased]` → `### Fixed`.
+- Tests: `tests/test_streaming_signals.py` (issue's numbers: 233 reasoning chunks, 512/8388 ms; plain stream keeps old summary), `tests/test_reasoning_stream_timing.py` (reasoning chunk counts per client). Fail on the old code.
+- Full suite: 4087 passed, 16 skipped; ruff, mypy, `check_translations.py` clean.
+
+**Gotchas / lessons.**
+- `streaming.py` tests use `SimpleNamespace` contexts and hand-built `CompletionOutcome`s (`_timed(..., **extra)`), so new outcome fields can be passed straight in.
+- ALT templates are only chosen when every placeholder resolves; gate branch-specific evidence keys on the branch (omit them, do not set 0/None) to steer which template renders.
+
+**Next: #398** (check that `none` disables reasoning). Per the orchestrator notes after #391, this must be opt-in per KB profile (e.g. a `reasoning_control` field, default unknown/not asserted): Inkling documents that `none` does NOT hard-disable reasoning, so never assume it for every model. Look at `reasoning_effort.py` (lowest level stats), the KB schema for `reasoning_control`, and `kb-import --check` validation.

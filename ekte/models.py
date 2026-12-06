@@ -172,7 +172,9 @@ class CompletionOutcome(BaseModel):
     first_reasoning_ms: float | None = None
     # Per-event arrival offsets (ms from request start), for fake-stream analysis.
     chunk_timings_ms: list[float] = Field(default_factory=list)
-    chunk_count: int = 0
+    chunk_count: int = 0  # content chunks only
+    # Streamed reasoning deltas (events carrying reasoning text); 0 when none.
+    reasoning_chunk_count: int = 0
     # Reasoning output returned (streamed or not): its total characters and the
     # channels that carried it (ekte.clients.reasoning.REASONING_KINDS, in order
     # of appearance). The text itself is not kept.

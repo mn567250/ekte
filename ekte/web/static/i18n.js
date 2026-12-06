@@ -260,6 +260,12 @@
       ["info", "{successes}/{requests} probe requests succeeded; p50 latency {latency_p50_ms} ms, p50 first token (reasoning included) {first_token_p50_ms} ms, p50 decode (reasoning included) {decode_tps_any_p50} tok/s."],
       ["info", "{successes}/{requests} probe requests succeeded; p50 latency {latency_p50_ms} ms; TTFT and decode not measured: the {max_tokens}-token output budget went to reasoning before any visible token."],
     ],
+    // streamed reasoning (#397): reasoning_chunk_count / first_reasoning_ms are
+    // only in the evidence when reasoning was streamed
+    "streaming.healthy": [
+      ["pass", "{chunk_count} content chunks (+{reasoning_chunk_count} reasoning) over {duration_ms} ms; first reasoning token at {first_reasoning_ms} ms, first content token at {ttft_ms} ms."],
+      ["pass", "{chunk_count} content chunks (+{reasoning_chunk_count} reasoning) over {duration_ms} ms; first reasoning token at {first_reasoning_ms} ms."],
+    ],
     "performance.reasoning": [
       ["info", "The model streams its reasoning ({reasoning_streamed} of {requests} probe requests): TTFT is the time to the first token of either kind and the decode rate counts the reasoning tokens. ekte sets no reasoning effort, so the model thinks at its default effort."],
       ["info", "The model spent the {max_tokens}-token output budget on hidden reasoning ({reasoning_tokens} reported): no visible token arrived, so TTFT and decode were not measured. ekte sets no reasoning effort, so the model thinks at its default effort."],

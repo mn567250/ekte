@@ -186,3 +186,34 @@ async def test_jitter_free_near_zero_gaps_still_count_as_a_burst():
 def test_the_burst_row_keeps_its_stored_check_id():
     checks = [o.check for o in SCALE.outcomes]
     assert "streaming.uniform_gaps" in checks and "streaming.ttft_vs_total" in checks
+
+
+def _healthy(result: DetectorResult):
+    return next(f for f in result.findings if f.id == "streaming.healthy")
+
+
+async def test_a_healthy_reasoning_stream_names_both_kinds():
+    # Issue #397: reasoning streamed from 512 ms, content only from 8388 ms; the
+    # summary must not suggest the late content token was what was judged.
+    rng = random.Random(397)
+    streamed = _timed([55 + rng.uniform(0, 30) for _ in range(39)], start=8388.0,
+                      first_reasoning_ms=512.0, reasoning_chunk_count=233, reasoning_chars=900)
+    result, _, _ = await _run(streamed, _plain(12000.0))
+    healthy = _healthy(result)
+    assert healthy.summary == (
+        f"40 content chunks (+233 reasoning) over {streamed.duration_ms:.0f} ms; "
+        "first reasoning token at 512 ms, first content token at 8388 ms."
+    )
+    assert healthy.evidence["reasoning_chunk_count"] == 233
+    assert healthy.evidence["first_reasoning_ms"] == 512.0
+    assert healthy.evidence["ttft_ms"] == 8388.0
+    assert result.evidence["reasoning_chunk_count"] == 233
+
+
+async def test_a_healthy_stream_without_reasoning_keeps_its_summary():
+    streamed = _honest()
+    result, _, _ = await _run(streamed, _plain(3000.0))
+    healthy = _healthy(result)
+    assert healthy.summary == f"40 chunks over {streamed.duration_ms:.0f} ms, first token at 300 ms."
+    assert "reasoning_chunk_count" not in healthy.evidence
+    assert result.evidence["reasoning_chunk_count"] == 0

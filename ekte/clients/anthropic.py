@@ -239,6 +239,7 @@ class AnthropicClient(BaseHTTPClient):
         first_reasoning_at: float | None = None
         content_parts: list[str] = []
         chunk_timings: list[float] = []
+        reasoning_chunks = 0
         tool_blocks: dict[int, dict[str, Any]] = {}
         start_usage: dict[str, Any] = {}
         output_tokens: int | None = None
@@ -299,8 +300,10 @@ class AnthropicClient(BaseHTTPClient):
                                 content_parts.append(piece)
                                 chunk_timings.append(now)
                         elif delta.get("type") == "thinking_delta":
-                            if first_reasoning_at is None and delta.get("thinking"):
-                                first_reasoning_at = time.perf_counter()
+                            if delta.get("thinking"):
+                                reasoning_chunks += 1
+                                if first_reasoning_at is None:
+                                    first_reasoning_at = time.perf_counter()
                             reasoning.add("thinking", delta.get("thinking"))
                         elif delta.get("type") == "input_json_delta":
                             idx = event.get("index", 0)
@@ -352,6 +355,7 @@ class AnthropicClient(BaseHTTPClient):
                 reasoning_kinds=reasoning.kinds,
                 chunk_timings_ms=chunk_timings,
                 chunk_count=len(chunk_timings),
+                reasoning_chunk_count=reasoning_chunks,
                 headers=headers,
                 model_returned=model_returned,
             )
