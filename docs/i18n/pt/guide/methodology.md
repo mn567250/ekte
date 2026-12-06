@@ -988,6 +988,21 @@ ambos planos é não avaliado, e o teto passa a 3 × a taxa implícita da própr
 referência. A evidência lista por nível R, T e a fonte de R de cada amostra, as
 medianas, a razão, ρ (full), ΔR, ΔT, a taxa implícita e o teto com a sua origem.
 
+`reasoning_effort.none_disables` é opcional por perfil: só é avaliado quando o
+bloco `reasoning_control` do perfil declara `none_disables: true` (o fornecedor
+documenta que o nível `none` desativa o raciocínio) e `none` está na escala, a
+partir das próprias amostras `none` da varredura, sem pedido adicional. Por
+amostra, o raciocínio é o maior entre os tokens de raciocínio informados e os
+caracteres de raciocínio visíveis divididos por 4 (uma amostra sem nenhum dos
+dois não é medida); uma mediana de no máximo 64 tokens é `honoured`, mais é
+`ignored`, um aviso: o endpoint ignora `none` e pode cobrar raciocínio que quem
+chama desativou. Nenhuma amostra `none` respondida ou mensurável, ou uma
+referência que também raciocina acima de 64 tokens com `none` (então é o
+modelo, não o relay, que o ignora), não é avaliada. Um perfil que omite o campo
+(`null`) ou o define como `false` (Inkling, cuja documentação diz que `none`
+apenas orienta para não raciocinar) não recebe esta constatação. O limiar (64)
+é uma primeira estimativa não calibrada.
+
 | Verificação | Resultado | Estado | Efeito |
 |---|---|---|---|
 | `reasoning_effort.effect` (Efeito do esforço de raciocínio) | Um esforço maior faz o modelo raciocinar mais e demorar mais. | Aprovado | 100 pts |
@@ -998,6 +1013,9 @@ medianas, a razão, ρ (full), ΔR, ΔT, a taxa implícita e o teto com a sua or
 | `reasoning_effort.billing` | Os tokens de raciocínio informados não crescem mais depressa do que o tempo para produzi-los. | Aprovado | 100 pts |
 |  | Os tokens de raciocínio crescem sem o tempo para produzi-los: o uso informado está inflado. | Falha · Média | 30 pts |
 |  | Nenhum token de raciocínio informado ou nenhum contraste entre os níveis de esforço; não contabilizado. | Inconclusivo · Baixa | Não contabilizado |
+| `reasoning_effort.none_disables` | Com o esforço none o modelo raciocina pouco ou nada, como indica a base de conhecimento. | Aprovado | 100 pts |
+|  | Com o esforço none o modelo continua a raciocinar, embora a base de conhecimento indique que none desativa o raciocínio: o endpoint ignora none e pode cobrar raciocínio desativado. | Aviso · Média | 50 pts |
+|  | Nenhuma amostra none respondida com raciocínio mensurável, ou a referência também raciocina com none; não contabilizado. | Inconclusivo · Baixa | Não contabilizado |
 | `reasoning_effort.applicable` | O perfil não declara um modelo de raciocínio, por isso nenhuma escala de esforço foi enviada. | Info | Não contabilizado |
 |  | A base de conhecimento não tem referência de controle de raciocínio para este modelo, por isso nenhuma escala de esforço foi enviada. | Info | Não contabilizado |
 

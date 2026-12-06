@@ -22,6 +22,19 @@ ekte has three eras:
 
 ### Added
 
+- **`reasoning_effort.none_disables`: effort `none` must switch reasoning off
+  where the profile says so** ([#398](https://github.com/mn567250/ekte/issues/398)).
+  New optional `reasoning_control.none_disables` knowledge-base field (`null`
+  by default: not asserted; an error without `none` in `efforts`; left out of
+  the profile snapshot while unset, so other profile hashes stay the same).
+  Only for `true` does `reasoning_effort` judge the `none` samples its sweep
+  already sends (no extra request): a median above 64 reasoning tokens
+  (reported, or visible reasoning characters / 4) is `ignored`, a Medium
+  warning (50 pts); at most 64 is `honoured`; no measurable answer, or a
+  baseline that reasons at `none` too, is not assessed. Set to `false` for
+  Inkling-2-Mini (documented not to hard-disable reasoning) and `true` for
+  GLM-5.2 and Gemini 2.5 Flash/Flash-Lite, whose profile hashes change.
+
 - **Knowledge base: Thinking Machines Lab, `thinkingmachines/Inkling-2-Mini`**
   ([#391](https://github.com/mn567250/ekte/issues/391)). New provider file
   `thinkingmachines.yaml` with one profile (aliases `Inkling-2-Mini` and the

@@ -1,0 +1,11 @@
+{
+ "strings": {
+  "At effort none the model reasons little or not at all, as the knowledge base says it should.": "在推理强度 none 下，模型几乎不推理或完全不推理，与知识库所述一致。",
+  "At effort none the model still reasons, although the knowledge base says none switches reasoning off: the endpoint ignores none and may bill reasoning that was switched off.": "在推理强度 none 下，模型仍在推理，而知识库称 none 会关闭推理：该端点忽略了 none，并可能对已关闭的推理计费。",
+  "No answered none sample with measurable reasoning, or the baseline reasons at none too; not counted.": "没有已回答且推理量可测量的 none 样本，或基线在 none 下同样推理；不计分。",
+  "Effort none switches reasoning off": "推理强度 none 关闭了推理",
+  "Effort none still reasons": "推理强度 none 下仍在推理",
+  "Effort none not assessed": "推理强度 none 未评估",
+  "Ask the endpoint to pass reasoning effort none through unchanged: the model reasons (and the reasoning may be billed) although none was sent.": "请端点原样传递推理强度 none：虽然发送了 none，模型仍在推理（推理可能被计费）。"
+ }
+}

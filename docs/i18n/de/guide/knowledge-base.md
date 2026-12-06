@@ -69,6 +69,12 @@ auf `false`, wenn der Anbieter dokumentiert (oder beobachtet wurde), dass er
 jeden Wert akzeptiert; `reasoning_support` meldet einen akzeptierten
 ungültigen Wert dann nur informativ. Ein Profil ohne das Feld behält seinen
 Profil-Hash.
+Das optionale `none_disables` (Standard `null`: nicht angegeben) gibt an, ob
+die Stufe `none` das Reasoning abschaltet; es setzt `none` in `efforts` voraus.
+Setzen Sie es nur auf `true`, wenn der Anbieter das dokumentiert, und auf
+`false`, wenn er dokumentiert, dass bei `none` weiter nachgedacht wird (wie
+Thinking Machines für Inkling): `reasoning_effort` beurteilt das Reasoning bei
+`none` nur bei `true`. Ein Profil ohne das Feld behält seinen Profil-Hash.
 `reasoning_support` meldet seinen HIGH-Befund nur auf dem nativen Protokoll des
 Anbieters, das ekte aus dem Profil ableitet statt es zu speichern: Ein Modell
 mit dem Tool-Format `anthropic_tool_use` spricht Anthropic Messages; ein

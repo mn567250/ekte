@@ -1007,6 +1007,22 @@ riferimento stesso. Le evidenze elencano per livello R, T e la fonte di R di
 ogni campione, le mediane, il rapporto, ρ (full), ΔR, ΔT, il tasso implicito e
 il tetto con la sua provenienza.
 
+`reasoning_effort.none_disables` è facoltativo per profilo: viene valutato solo
+quando il blocco `reasoning_control` del profilo dichiara `none_disables: true`
+(il fornitore documenta che il livello `none` disattiva il ragionamento) e
+`none` è nella scala, con i campioni `none` della scansione stessa, senza
+richieste aggiuntive. Per campione il ragionamento è il maggiore tra i token di
+ragionamento dichiarati e i caratteri di ragionamento visibili divisi per 4 (un
+campione senza nessuno dei due non viene misurato); una mediana di al massimo 64
+token è `honoured`, di più è `ignored`, un avviso: l'endpoint ignora `none` e
+può addebitare ragionamento che il chiamante ha disattivato. Nessun campione
+`none` con risposta o misurabile, oppure un riferimento che ragiona anch'esso
+oltre 64 token con `none` (allora è il modello, non il relay, a ignorarlo), non
+viene valutato. Un profilo che omette il campo (`null`) o lo imposta a `false`
+(Inkling, la cui documentazione dice che `none` orienta solo verso l'assenza di
+ragionamento) non riceve questo risultato. La soglia (64) è una prima stima non
+calibrata.
+
 | Controllo | Esito | Stato | Effetto |
 |---|---|---|---|
 | `reasoning_effort.effect` (Effetto dello sforzo di ragionamento) | Uno sforzo maggiore fa ragionare il modello di più e più a lungo. | Superato | 100 pt |
@@ -1017,6 +1033,9 @@ il tetto con la sua provenienza.
 | `reasoning_effort.billing` | I token di ragionamento dichiarati non crescono più in fretta del tempo necessario a produrli. | Superato | 100 pt |
 |  | I token di ragionamento crescono senza il tempo necessario a produrli: l'uso dichiarato è gonfiato. | Fallito · Media | 30 pt |
 |  | Nessun token di ragionamento dichiarato o nessun contrasto tra i livelli di sforzo; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
+| `reasoning_effort.none_disables` | Con lo sforzo none il modello ragiona poco o per nulla, come indica la base di conoscenza. | Superato | 100 pt |
+|  | Con lo sforzo none il modello ragiona ancora, benché la base di conoscenza indichi che none disattiva il ragionamento: l'endpoint ignora none e può addebitare ragionamento disattivato. | Avviso · Media | 50 pt |
+|  | Nessun campione none con risposta e ragionamento misurabile, oppure anche il riferimento ragiona con none; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
 | `reasoning_effort.applicable` | Il profilo non dichiara un modello di ragionamento, quindi non è stata inviata alcuna scala di sforzo. | Info | Non conteggiato |
 |  | La base di conoscenza non ha un riferimento di controllo del ragionamento per questo modello, quindi non è stata inviata alcuna scala di sforzo. | Info | Non conteggiato |
 

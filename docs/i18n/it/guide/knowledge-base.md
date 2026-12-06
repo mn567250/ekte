@@ -67,6 +67,12 @@ rifiuta con un 4xx un valore di effort fuori da `efforts`; impostatelo a `false`
 solo quando il fornitore documenta (o è stato visto) accettare qualsiasi valore,
 e `reasoning_support` segnala allora un valore non valido accettato come
 informativo. Un profilo che lo omette mantiene il suo hash di profilo.
+Il campo opzionale `none_disables` (predefinito `null`: non dichiarato) dice
+se il livello `none` disattiva il ragionamento; richiede `none` in `efforts`.
+Impostatelo a `true` solo quando il fornitore lo documenta, e a `false` quando
+documenta che con `none` ragiona ancora (come Thinking Machines per Inkling):
+`reasoning_effort` valuta il ragionamento con `none` solo con `true`. Un
+profilo che lo omette mantiene il suo hash di profilo.
 `reasoning_support` solleva il suo rilievo HIGH solo sul protocollo nativo del
 fornitore, che ekte ricava dal profilo invece di memorizzarlo: un modello con il
 formato degli strumenti `anthropic_tool_use` parla Anthropic Messages; un

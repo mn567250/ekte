@@ -62,6 +62,12 @@ effort value outside `efforts` with a 4xx; set it to `false` only when the
 vendor documents (or was seen) accepting any value, and `reasoning_support`
 then reports an accepted invalid value as informational. A profile that leaves
 it out keeps its profile hash.
+The optional `none_disables` (default `null`: not asserted) says whether the
+level `none` switches reasoning off; it needs `none` in `efforts`. Set it to
+`true` only when the vendor documents that, and to `false` when it documents
+that `none` still reasons (as Thinking Machines does for Inkling):
+`reasoning_effort` judges the reasoning at `none` only for `true`. A profile
+that leaves it out keeps its profile hash.
 `reasoning_support` raises its HIGH finding only on the vendor's native
 protocol, which ekte derives from the profile rather than storing it: a model
 with the `anthropic_tool_use` tool format speaks Anthropic Messages; a provider

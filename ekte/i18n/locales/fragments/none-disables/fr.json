@@ -1,0 +1,11 @@
+{
+ "strings": {
+  "At effort none the model reasons little or not at all, as the knowledge base says it should.": "Avec l'effort none, le modèle raisonne peu ou pas du tout, comme l'indique la base de connaissances.",
+  "At effort none the model still reasons, although the knowledge base says none switches reasoning off: the endpoint ignores none and may bill reasoning that was switched off.": "Avec l'effort none, le modèle raisonne encore, alors que la base de connaissances indique que none désactive le raisonnement : le point de terminaison ignore none et peut facturer un raisonnement désactivé.",
+  "No answered none sample with measurable reasoning, or the baseline reasons at none too; not counted.": "Aucun échantillon none répondu avec un raisonnement mesurable, ou la référence raisonne aussi avec none ; non compté.",
+  "Effort none switches reasoning off": "L'effort none désactive le raisonnement",
+  "Effort none still reasons": "L'effort none raisonne encore",
+  "Effort none not assessed": "Effort none non évalué",
+  "Ask the endpoint to pass reasoning effort none through unchanged: the model reasons (and the reasoning may be billed) although none was sent.": "Demandez au point de terminaison de transmettre l'effort de raisonnement none sans modification : le modèle raisonne (et le raisonnement peut être facturé) alors que none a été envoyé."
+ }
+}

@@ -943,6 +943,20 @@ implied rate. The evidence lists per level each sample's R, T and R source, the
 medians, the ratio, ρ (full), ΔR, ΔT, the implied rate and the ceiling with its
 source.
 
+`reasoning_effort.none_disables` is opt-in per profile: it is judged only when
+the profile's `reasoning_control` asserts `none_disables: true` (the vendor
+documents that the level `none` switches reasoning off) and `none` is on the
+ladder, from the sweep's own `none` samples, with no extra request. Per sample
+the reasoning is the larger of the reported reasoning tokens and the visible
+reasoning characters divided by 4 (a sample with neither is not measured); a
+median of at most 64 tokens is `honoured`, more is `ignored`, a warning: the
+endpoint ignores `none` and may bill reasoning the caller switched off. No
+answered or measurable `none` sample, or a baseline that also reasons above 64
+tokens at `none` (then the model, not the relay, ignores it), is not assessed.
+A profile that leaves the field out (`null`) or sets it to `false` (Inkling,
+whose documentation says `none` only steers toward no reasoning) gets no such
+finding. The threshold (64) is an uncalibrated first estimate.
+
 | Check | Outcome | Status | Effect |
 |---|---|---|---|
 | `reasoning_effort.effect` (Reasoning effort effect) | Higher effort makes the model reason more and take longer. | Pass | 100 pts |
@@ -953,6 +967,9 @@ source.
 | `reasoning_effort.billing` | The reported reasoning tokens grow no faster than the time to produce them. | Pass | 100 pts |
 |  | Reasoning tokens grow without the time to produce them: the reported usage is padded. | Fail · Medium | 30 pts |
 |  | No reported reasoning tokens or no contrast between effort levels; not counted. | Inconclusive · Low | Not counted |
+| `reasoning_effort.none_disables` | At effort none the model reasons little or not at all, as the knowledge base says it should. | Pass | 100 pts |
+|  | At effort none the model still reasons, although the knowledge base says none switches reasoning off: the endpoint ignores none and may bill reasoning that was switched off. | Warning · Medium | 50 pts |
+|  | No answered none sample with measurable reasoning, or the baseline reasons at none too; not counted. | Inconclusive · Low | Not counted |
 | `reasoning_effort.applicable` | The profile does not claim a reasoning model, so no effort ladder was sent. | Info | Not counted |
 |  | The knowledge base has no reasoning control reference for this model, so no effort ladder was sent. | Info | Not counted |
 
