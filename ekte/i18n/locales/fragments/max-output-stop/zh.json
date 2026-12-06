@@ -1,0 +1,7 @@
+{
+ "strings": {
+  "The model ended the answer itself (finish_reason stop, a complete closing remark after the count) below a quarter of the request.": "模型自行结束了回答（finish_reason stop，计数后有完整的结束语），输出不到请求的四分之一。",
+  "Model chose to stop before the cap": "模型在上限前自行停止",
+  "The model counted to {last_count} and ended the answer itself with a closing remark (finish_reason={finish_reason}) below a quarter of the {requested_max_tokens}-token request; not a cut-off, not counted.": "模型数到 {last_count}，随后以结束语自行结束了回答（finish_reason={finish_reason}），不到 {requested_max_tokens} 个 token 请求的四分之一；不是截断，不计分。"
+ }
+}

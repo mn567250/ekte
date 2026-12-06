@@ -832,7 +832,7 @@ egenskapsflagg:
   tokenene kom tilbake: de rapporterte completion-tokenene, ellers et estimat
   fra teksten; for en resonneringsmodell teller resonneringstokenene som
   levert. Kuttet under det begrenser reléet utdataen, og det er ikke bestått.
-  En troverdig lengde er bestått, å stoppe under en firedel av det flagges.
+  En troverdig lengde er bestått, å stoppe under en firedel av det flagges. Et stopp modellen valgte selv (`finish_reason: stop` med en fullstendig avsluttende kommentar etter tellingen, f.eks. «Jeg kan fortsette i en ny melding.») noteres, men telles ikke; bevisene registrerer `ending`, `last_count` og `closing_text`. En ren telling, en som brytes midt i et tall eller en setning, eller enhver annen finish_reason flagges fortsatt.
   Når de rapporterte completion-tokenene og tekstestimatet for en modell uten
   resonnering ligger mer enn 3 ganger fra hverandre, noterer bevisene det
   (fakturering vurderer tellingen).
@@ -882,6 +882,7 @@ regnes den som ikke noe brukbart svar, eller som en begrensning i modellen. En
 |  | Utdataen stoppet før taket ved en troverdig lengde. | Bestått | 90 poeng |
 |  | Utdataen stoppet under en firedel av den forespurte lengden. | Advarsel · Lav | 70 poeng |
 |  | Utdataen stoppet under en firedel av forespørselen til tross for et stort oppgitt maksimum. | Advarsel · Lav | 60 poeng |
+|  | Modellen avsluttet svaret selv (finish_reason stop, en fullstendig avsluttende kommentar etter tellingen) under en fjerdedel av forespørselen. | Info | Telles ikke |
 |  | Ikke noe brukbart svar å vurdere. | Uavklart · Lav | Telles ikke |
 
 ### `vision` — Verifisering av multimodale (syn-)egenskaper

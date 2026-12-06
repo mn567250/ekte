@@ -330,6 +330,19 @@ ekte has three eras:
 
 ### Fixed
 
+- **`capability.max_output` no longer warns when the model chooses to stop**
+  ([#399](https://github.com/mn567250/ekte/issues/399)). A model that counted
+  to 200 and closed with "I can continue in another message, but a single
+  reply cannot contain infinitely many integers." (`finish_reason: stop`, ~10 %
+  of the request) got "Output stopped early", a Low warning that cost 15
+  points. A `stop` below a quarter of the request whose count is followed by a
+  complete closing sentence is now `chose_to_stop` (Info, not counted). A bare
+  count, one that ends mid-number or mid-sentence, any other finish reason, and
+  a `length` cut-off well below the cap (`clamped`) are judged as before. The
+  evidence gains `ending` (`closing_text`, `cut_text`, `count_only`,
+  `cut_count`, `no_count`), `last_count` and `closing_text` (last 160
+  characters) on answers that did not stop with `length`.
+
 - **The healthy streaming summary names streamed reasoning**
   ([#397](https://github.com/mn567250/ekte/issues/397)). With a reasoning
   model the summary read "100 chunks over 11575 ms, first token at 8388 ms",

@@ -884,7 +884,7 @@ aux capacités du profil :
   sinon une estimation à partir du texte ; pour un modèle de raisonnement, les
   tokens de raisonnement comptent comme fournis. Coupée en dessous, le relais
   bride la sortie, ce qui échoue. Une longueur plausible réussit, s'arrêter
-  sous le quart est signalé. Quand les tokens de complétion déclarés et
+  sous le quart est signalé. Un arrêt choisi par le modèle lui-même (`finish_reason: stop` avec une remarque finale complète après le comptage, p. ex. « Je peux continuer dans un autre message. ») est noté mais non compté ; la preuve enregistre `ending`, `last_count` et `closing_text`. Un simple comptage, un comptage coupé au milieu d'un nombre ou d'une phrase, ou tout autre finish_reason reste signalé. Quand les tokens de complétion déclarés et
   l'estimation du texte d'un modèle sans raisonnement diffèrent de plus de
   3 fois, la preuve le note (la facturation juge le décompte).
 
@@ -934,6 +934,7 @@ n'annonce est noté mais non compté.
 |  | La sortie s'est arrêtée avant le plafond, à une longueur plausible. | Réussi | 90 pts |
 |  | La sortie s'est arrêtée sous le quart de la longueur demandée. | Avertissement · Faible | 70 pts |
 |  | La sortie s'est arrêtée sous le quart de la demande malgré un maximum annoncé élevé. | Avertissement · Faible | 60 pts |
+|  | Le modèle a terminé la réponse de lui-même (finish_reason stop, une remarque finale complète après le comptage) en dessous d'un quart de la demande. | Info | Non compté |
 |  | Aucune réponse exploitable pour juger. | Non concluant · Faible | Non compté |
 
 ### `vision` — Vérification de la capacité multimodale (vision)

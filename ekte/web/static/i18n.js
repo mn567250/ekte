@@ -239,6 +239,8 @@
     // an answer cut off by length, and only clamped fails.
     "capability.max_output": [
       ["fail", "Cut off (finish_reason=length) at ~{delivered_tokens} of the requested {requested_max_tokens} tokens: the relay limits output tokens."],
+      // the model ended the answer itself (#399): closing_text is only in that evidence
+      ["info", "The model counted to {last_count} and ended the answer itself with a closing remark (finish_reason={finish_reason}) below a quarter of the {requested_max_tokens}-token request; not a cut-off, not counted."],
     ],
     "connectivity.models": [["warn", "/v1/models is not available (HTTP {status_code})."]],
     "reliability.success_rate": [

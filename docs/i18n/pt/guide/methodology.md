@@ -863,7 +863,7 @@ capacidades do perfil:
   estimativa a partir do texto; num modelo de raciocínio, os tokens de
   raciocínio contam como entregues. Cortada abaixo disso, o relay limita a
   saída, o que é uma falha. Um comprimento plausível é aprovado, parar abaixo
-  de um quarto é assinalado. Quando os tokens de completion reportados e a
+  de um quarto é assinalado. Uma paragem escolhida pelo próprio modelo (`finish_reason: stop` com um comentário final completo após a contagem, p. ex. «Posso continuar noutra mensagem.») é registada mas não contabilizada; a evidência regista `ending`, `last_count` e `closing_text`. Uma contagem sem mais, uma cortada a meio de um número ou de uma frase, ou qualquer outro finish_reason continua a ser assinalada. Quando os tokens de completion reportados e a
   estimativa do texto de um modelo sem raciocínio diferem mais de 3 vezes, a
   evidência regista-o (a faturação avalia a contagem).
 
@@ -912,6 +912,7 @@ Um 4xx para uma função que ninguém declara é registado mas não contabilizad
 |  | A saída terminou antes do limite com um comprimento plausível. | Aprovado | 90 pts |
 |  | A saída terminou abaixo de um quarto do comprimento pedido. | Aviso · Baixa | 70 pts |
 |  | A saída terminou abaixo de um quarto do pedido apesar de um máximo declarado grande. | Aviso · Baixa | 60 pts |
+|  | O modelo terminou a resposta por conta própria (finish_reason stop, um comentário final completo após a contagem) abaixo de um quarto do pedido. | Info | Não contabilizado |
 |  | Nenhuma resposta utilizável para avaliar. | Inconclusivo · Baixa | Não contabilizado |
 
 ### `vision` — Verificação da capacidade multimodal (visão)
