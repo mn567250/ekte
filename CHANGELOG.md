@@ -20,6 +20,14 @@ ekte has three eras:
 
 ## [Unreleased]
 
+### Added
+
+- **Upgrade fixture for 0.37.0.** `tests/fixtures/upgrade/v0.37.0/` is a data
+  directory written by the released 0.37.0 from PyPI (`history.db` schema 18):
+  history with a run re-scored in place and a refused re-score, monitors with
+  stored and unstored keys, and your own knowledge-base entries. The upgrade
+  tests open it with the current code and require it to be present.
+
 ## [0.37.0] - 2026-12-06
 
 ekte now verifies reasoning models instead of only excusing them. Three
