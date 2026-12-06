@@ -171,3 +171,6 @@ The cookbook preset table (https://tinker-docs.thinkingmachines.ai/cookbook/inkl
 - `tests/test_reasoning_control.py::test_validates_defaults_to_true_and_keeps_the_hash` rebuilds the "legacy" snapshot by excluding new rc fields; a new optional rc field must be excluded there too while unset.
 
 **Next: #399** (`capability.max_output` must not warn when the model chooses to stop): look at how `capability.max_output` reads `finish_reason`/output tokens; a natural `stop` below the requested budget is the model's choice, not a relay cap; only `length` (or a cut without a stop) at a lower limit than claimed is evidence.
+
+### Orchestrator notes after #398
+- Rule: a KB assertion that can cap a verdict (MEDIUM) needs a direct, cited quote checked at the time of writing; inferred values stay `null`.
