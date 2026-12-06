@@ -22,6 +22,7 @@ from ekte.detectors.reasoning_effort import (
     EFFECT,
     SCALE,
     ReasoningEffortDetector,
+    _deltas,
     _judge,
 )
 from ekte.detectors.reasoning_probe import (
@@ -225,7 +226,8 @@ def test_thresholds_are_named_and_shared_with_the_timing_check():
 
 
 def _stats(medians: dict[str, float | None]) -> dict[str, dict]:
-    return {lv: {"median_reasoning": m, "median_latency_ms": None if m is None else 1000 + m}
+    return {lv: {"answered": 0 if m is None else 2, "median_reasoning": m,
+                 "median_latency_ms": None if m is None else 1000 + m}
             for lv, m in medians.items()}
 
 
@@ -245,6 +247,27 @@ def test_rank_correlation_needs_three_levels():
     # a two-level ladder on full is judged as on deep (nothing to rank)
     two = _stats({"none": 200, "high": 1500})
     assert _judge(["none", "high"], two, True) == ("scales", {"ratio": 7.5, "rho": None})
+
+
+def test_a_failed_top_level_falls_back_to_the_highest_answering_level():
+    """#392: the contrast is the highest and the lowest level that answered,
+    not the ladder's ends; too few answering levels stay not assessed."""
+    levels = ["none", "minimal", "low", "medium", "high", "xhigh", "max"]
+    # the run from the issue: `max` refused (400) on a local runtime
+    run = _stats({"none": 506, "minimal": 373, "low": 483.5, "medium": 417,
+                  "high": 618.5, "xhigh": 780, "max": None})
+    key, metrics = _judge(levels, run, True)
+    assert metrics == {"ratio": 1.54, "rho": 0.6}
+    assert key == "scales"
+    deltas = _deltas(levels, {lv: {**st, "reported": True} for lv, st in run.items()})
+    assert deltas["delta_reasoning"] == 780 - 506
+    # the lowest level failed too: judged from the next one up
+    no_low = _stats({"low": None, "medium": 200, "high": 1500})
+    assert _judge(["low", "medium", "high"], no_low, False)[1]["ratio"] == 7.5
+    # one level left on deep: nothing to compare
+    key, metrics = _judge(["low", "high"], _stats({"low": 200, "high": None}), False)
+    assert key == "not_assessed" and metrics["reason"] == "too_few_levels"
+    assert _deltas(["low", "high"], _stats({"low": 200, "high": None}))["delta_reasoning"] is None
 
 
 def test_billing_ceiling_sources():
@@ -552,6 +575,77 @@ async def test_failed_samples_leave_it_not_assessed(reasoning_audit_context, rea
     assert _keys(result) == ("not_assessed", "not_assessed")
     assert result.status == Status.INCONCLUSIVE and result.score is None
     assert all(f.recommendation for f in result.findings)  # what to change
+
+
+@pytest.mark.parametrize("suite", ["deep", "full"])
+async def test_a_refused_top_level_judges_the_highest_answering_level(
+    reasoning_audit_context, reasoning_server, suite
+):
+    """#392: a local runtime that refuses the profile's top level (Inkling's
+    ``max``, a documented alias of ``xhigh``) still gets a verdict over the
+    levels that answered; the refusal stays in the evidence."""
+    ctx = reasoning_audit_context
+    ctx.options.suite = suite
+    _use(ctx, reasoning_server, efforts=["low", "medium", "high", "xhigh", "max"],
+         default="high")
+    reasoning_server.reasoning_efforts = ["low", "medium", "high", "xhigh"]  # max → 400
+    result = await _run(ctx)
+    assert _keys(result) == ("scales", "consistent")
+    top = "xhigh" if suite == "full" else "high"
+    effect = _finding(result, EFFECT)
+    assert effect.subject == top and effect.summary.startswith(f"{top} vs low:")
+    assert _finding(result, BILLING).summary.startswith(f"{top} vs low:")
+    assert effect.recommendation is None
+    ev = effect.evidence
+    assert ev["top"] == top and ev["lowest"] == "low"
+    if suite == "full":
+        assert ev["levels"][-1] == "max"
+        (failed,) = ev["failed_levels"]
+        assert failed["level"] == "max" and failed["status_codes"] == [400, 400]
+        assert failed["error"]
+        assert result.evidence["failed_levels"] == ev["failed_levels"]
+    else:
+        assert ev["failed_levels"] == []
+
+
+async def test_a_refused_top_level_on_the_baseline_falls_back_too(
+    reasoning_audit_context, reasoning_server, virtual_clock
+):
+    ctx = reasoning_audit_context
+    ctx.options.suite = "full"
+    _use(ctx, reasoning_server, efforts=["low", "medium", "high", "max"], default="high")
+    reasoning_server.strip_effort = True
+    base = MockServer.for_reasoning(reasoning_control(efforts=["low", "medium", "high"]))
+    result = await _with_baseline(ctx, base)  # the baseline refuses max
+    assert _keys(result)[0] == "ignored_by_relay"
+    b = _finding(result, EFFECT).evidence["baseline"]
+    assert b["effect"] == "scales" and b["top"] == "high"
+    assert [f["level"] for f in b["failed_levels"]] == ["max"]
+    assert _finding(result, EFFECT).evidence["failed_levels"] == []
+    assert _finding(result, EFFECT).evidence["shared_levels"] == ["low", "medium", "high"]
+
+
+async def test_compare_mode_judges_both_sides_over_the_same_levels(
+    reasoning_audit_context, reasoning_server, virtual_clock
+):
+    """#392: the target refuses ``max``, the baseline answers it: both sides
+    are judged over the levels that answered on both, so the baseline's
+    verdict compares like with like."""
+    ctx = reasoning_audit_context
+    ctx.options.suite = "full"
+    _use(ctx, reasoning_server, efforts=["low", "medium", "high", "max"], default="high")
+    reasoning_server.reasoning_efforts = ["low", "medium", "high"]  # target: max → 400
+    base = MockServer.for_reasoning(
+        reasoning_control(efforts=["low", "medium", "high", "max"], default="high"))
+    result = await _with_baseline(ctx, base)
+    assert _keys(result) == ("scales", "consistent") and result.baseline_compared
+    ev = _finding(result, EFFECT).evidence
+    assert ev["shared_levels"] == ["low", "medium", "high"]
+    assert (ev["lowest"], ev["top"]) == ("low", "high")
+    assert (ev["baseline"]["lowest"], ev["baseline"]["top"]) == ("low", "high")
+    assert [f["level"] for f in ev["failed_levels"]] == ["max"]  # target side
+    assert ev["baseline"]["failed_levels"] == []  # baseline side
+    assert _sent(base).count("max") == 2  # the baseline answered it
 
 
 async def test_a_single_level_sends_nothing(reasoning_audit_context, reasoning_server):

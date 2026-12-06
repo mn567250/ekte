@@ -917,7 +917,14 @@ forsinkelse; begge tas som median per nivå. Effekt: `scales` når median R på
 full må også Spearmans rangkorrelasjon mellom nivårekkefølgen og median R være
 minst 0,6 (nivåene imellom er belegg, ikke vurdert for seg). Svarer færre enn
 tre nivåer på en stige med tre eller flere, rangeres ikke rekkefølgen og
-effekten vurderes ikke; en stige med to nivåer vurderes som i deep. En median R
+effekten vurderes ikke; en stige med to nivåer vurderes som i deep. Effekt og fakturering sammenligner det høyeste og det laveste nivået som svarte
+(minst ett 2xx-svar), i sammenligningsmodus bare nivåer som svarte både på målet og referansen, så
+begge sider vurderes på samme par; ikke endene av stigen: et
+nivå endepunktet avviser, for eksempel et alias for øverste nivå som en lokal
+kjøretid ikke godtar, blir stående i belegget (`failed_levels`, med statuskoder
+og feil), og funnene navngir nivåene som faktisk ble sammenlignet; svarer færre
+enn to nivåer, vurderes ingenting.
+En median R
 under 128 tokener på øverste nivå betyr at gåten ikke krevde resonnering: ikke
 vurdert, aldri flat. Resonnering som vokser uten lengre median for T, vurderes
 ikke: med to prøver per nivå avgjør køjitter tiden, og om tokenene er ekte, er

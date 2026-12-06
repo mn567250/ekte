@@ -46,3 +46,19 @@ The cookbook preset table (https://tinker-docs.thinkingmachines.ai/cookbook/inkl
 - Decision: keep `max` in the Inkling effort list (documented alias of `xhigh`, both 0.99). Local runtimes may reject it: #392/#393 must handle that gracefully.
 - #398 consequence: for Inkling, `none` is documented NOT to hard-disable reasoning. A "`none` disables reasoning" check must be opt-in per profile (e.g. a KB field in `reasoning_control`, default unknown/not asserted), never assumed for every model.
 - CI on PRs into the integration branch only runs a few checks (dist-contents, translations, dependency audit); the full test suite must be run locally.
+
+### #392 reasoning_effort falls back to the highest answering level (branch `claude/umbrella-401-392-effort-fallback`)
+**What changed.**
+- `ekte/detectors/reasoning_effort.py`: `level_stats` adds `answered` (count of 2xx samples). New helpers `answering(levels, stats)` (ladder levels with ≥1 2xx, in order) and `failed_levels(levels, samples)` (per refused level: `level`, `status_codes`, `error_type`, `error`). `_judge`/`_deltas` contrast `live[0]` vs `live[-1]` instead of the ladder ends; `<2` answering levels → `not_assessed`, `reason: too_few_levels`. Whether the order is ranked (ρ) still depends on the WHOLE ladder length (#371): on full with a ladder of ≥3, fewer than 3 answering levels stays `not_assessed`.
+- Evidence `lowest`/`top` (finding-level and `result.evidence`) are now the levels actually compared; `levels` is still the full ladder; `failed_levels` added. Compare mode (orchestrator decision): both sides are judged over the SAME levels, those that answered on both (`shared_levels` in the effect evidence, `among=` kwarg of `answering`/`_judge`/`_deltas`); `failed_levels` is recorded per side (baseline's under `baseline.failed_levels`). Fewer than 2 shared levels → baseline evidence `reason: no_shared_levels`, `baseline_compared` false, target judged alone.
+- Failure advice (`_advise` → `advice.failure_advice`) now fires only when a failure decided the verdict (fewer than 2 answering levels or `too_few_levels`, or a failed sample at a compared level); a refused level outside the compared pair is evidence only.
+- No SCALE label / locale change: the locale summaries already use `{top}`/`{lowest}` from evidence, so they name the compared levels automatically.
+- Tests (`tests/test_reasoning_effort.py`): pure test with the issue's medians (ratio 1.54, ρ 0.6 → `scales`), detector tests for a refused `max` (deep + full), a baseline that refuses `max`, and a target that refuses `max` while the baseline answers it (both judged on `low`…`high`). The `_stats` test helper now sets `answered`.
+- Docs: methodology paragraph (+7 translations); CHANGELOG `[Unreleased]` → `### Fixed`.
+
+**Gotchas / lessons.**
+- Deep's ladder is lowest + `high`, so a refused `high` on deep still has nothing to fall back to (not_assessed). Only full benefits from the fallback; deliberately not changed (deep would need to send extra levels → cost change).
+- `answered` counts 2xx, not "has a reasoning median": a 2xx level without a measurable R stays in the pair and gives `not_assessed` via `judge_effect`, as before.
+- Full suite: 4056 passed, 16 skipped.
+
+**Next: #393** (a rejected effort level on a local runtime must not cap the run / the run's score). Look at how a 4xx at a refused level propagates outside this detector (e.g. `reasoning_support`, run-level failure handling, `advice.failure_advice`, any "endpoint errors" cap); `failed_levels` here is the evidence a cap rule could read to tell a refused alias from a broken endpoint.
