@@ -171,3 +171,60 @@ def test_option_from_cli_and_config_file():
     assert _build_options({"run": {"max_output_probe_tokens": 4096}}).max_output_probe_tokens == 4096
     cfg = {"run": {"max_output_probe_tokens": 4096}}
     assert _build_options(cfg, max_output_probe_tokens=8192).max_output_probe_tokens == 8192
+
+
+# -- #399: a model that ends the answer itself is not a cut-off -------------- #
+_CLOSING = "I can continue in another message, but a single reply cannot contain infinitely many integers."
+
+
+def _stop(content: str) -> CompletionOutcome:
+    return CompletionOutcome(ok=True, status_code=200, content=content, finish_reason="stop")
+
+
+async def test_natural_stop_with_a_closing_remark_is_info(knowledge_base):
+    # The issue's run: counted to 200, then a closing sentence, finish_reason stop.
+    f = await _max_output(_ctx(knowledge_base, _stop(_numbers(200) + "\n\n" + _CLOSING)))
+    assert (f.outcome, f.status, f.severity, f.score) == ("chose_to_stop", Status.INFO, Severity.INFO, None)
+    assert f.evidence["ending"] == "closing_text"
+    assert f.evidence["last_count"] == 200
+    assert f.evidence["closing_text"] == _CLOSING
+    assert f.evidence["finish_reason"] == "stop"
+    assert "counted to 200" in f.summary
+
+
+async def test_natural_stop_without_a_large_claim_is_info(knowledge_base):
+    # 1024 declared output tokens: the plain stopped_early branch before #399.
+    ctx = _ctx(knowledge_base, _stop(_numbers(20) + "\nThat is enough for now."))
+    ctx.profile = ctx.profile.model_copy(
+        update={"model": ctx.profile.model.model_copy(update={"max_output_tokens": 1024})}
+    )
+    f = await _max_output(ctx)
+    assert f.outcome == "chose_to_stop"
+
+
+@pytest.mark.parametrize(
+    ("content", "ending"),
+    [
+        (_numbers(10), "count_only"),  # no closing remark: ambiguous, still flagged
+        (_numbers(10) + "\n1", "cut_count"),  # "1" after 10: cut mid-number
+        (_numbers(10) + "\nI can continue in another", "cut_text"),  # cut mid-sentence
+        (_numbers(10) + "\n...", "count_only"),  # an ellipsis is no closing remark
+    ],
+)
+async def test_abrupt_or_bare_stops_still_warn(knowledge_base, content, ending):
+    f = await _max_output(_ctx(knowledge_base, _stop(content)))
+    assert (f.outcome, f.status) == ("far_below", Status.WARN)
+    assert f.evidence["ending"] == ending
+
+
+async def test_closing_remark_needs_finish_reason_stop(knowledge_base):
+    reply = CompletionOutcome(ok=True, status_code=200, content=_numbers(10) + "\n" + _CLOSING,
+                              finish_reason=None)
+    f = await _max_output(_ctx(knowledge_base, reply))
+    assert f.outcome == "far_below"
+
+
+async def test_length_well_below_the_cap_still_fails_despite_a_closing_remark(knowledge_base):
+    reply = _length(_numbers(10) + "\n" + _CLOSING, {"completion_tokens": 100})
+    f = await _max_output(_ctx(knowledge_base, reply))
+    assert f.outcome == "clamped"

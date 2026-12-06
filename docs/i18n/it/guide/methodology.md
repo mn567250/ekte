@@ -877,7 +877,7 @@ alle capacità del profilo:
   completion riportati, altrimenti una stima dal testo; per un modello di
   ragionamento i token di ragionamento contano come forniti. Troncata al di
   sotto, il relay limita l'output, e il controllo fallisce. Una lunghezza
-  plausibile è superata, fermarsi sotto un quarto viene segnalato. Se i token
+  plausibile è superata, fermarsi sotto un quarto viene segnalato. Uno stop scelto dal modello stesso (`finish_reason: stop` con un commento finale completo dopo il conteggio, ad es. «Posso continuare in un altro messaggio.») viene annotato ma non conteggiato; l'evidenza registra `ending`, `last_count` e `closing_text`. Un conteggio senza altro, uno interrotto a metà di un numero o di una frase, o qualsiasi altro finish_reason resta segnalato. Se i token
   di completion riportati e la stima del testo di un modello senza
   ragionamento differiscono di oltre 3 volte, l'evidenza lo annota (la
   fatturazione giudica il conteggio).
@@ -929,6 +929,7 @@ conteggiato.
 |  | L'output si è fermato prima del limite con una lunghezza plausibile. | Superato | 90 pt |
 |  | L'output si è fermato sotto un quarto della lunghezza richiesta. | Avviso · Bassa | 70 pt |
 |  | L'output si è fermato sotto un quarto della richiesta nonostante un massimo dichiarato elevato. | Avviso · Bassa | 60 pt |
+|  | Il modello ha concluso la risposta da sé (finish_reason stop, un commento finale completo dopo il conteggio) sotto un quarto della richiesta. | Info | Non conteggiato |
 |  | Nessuna risposta utilizzabile per valutare. | Non conclusivo · Bassa | Non conteggiato |
 
 ### `vision` — Verifica della capacità multimodale (visione)

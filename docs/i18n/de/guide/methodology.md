@@ -889,7 +889,7 @@ des Profils gemessen:
   Reasoning-Modell zählen die Reasoning-Token als geliefert. Darunter
   abgeschnitten, begrenzt das Relay die Ausgabe, was fehlschlägt. Eine
   plausible Länge besteht, ein Abbruch unter einem Viertel davon wird
-  markiert. Liegen die gemeldeten Completion-Token und die Textschätzung eines
+  markiert. Ein Stopp, den das Modell selbst gewählt hat (`finish_reason: stop` mit einer vollständigen Schlussbemerkung nach dem Zählen, z. B. „Ich kann in einer weiteren Nachricht fortfahren.“), wird vermerkt, aber nicht gewertet; der Nachweis hält `ending`, `last_count` und `closing_text` fest. Ein bloßes Zählen, ein Abbruch mitten in einer Zahl oder einem Satz oder ein anderer finish_reason wird weiterhin markiert. Liegen die gemeldeten Completion-Token und die Textschätzung eines
   Modells ohne Reasoning mehr als das Dreifache auseinander, vermerkt der
   Nachweis das (die Abrechnung bewertet die Zählung).
 
@@ -939,6 +939,7 @@ angibt, wird vermerkt, aber nicht gewertet.
 |  | Die Ausgabe endete vor der Obergrenze bei plausibler Länge. | Bestanden | 90 Pkt. |
 |  | Die Ausgabe endete unter einem Viertel der angefragten Länge. | Warnung · Niedrig | 70 Pkt. |
 |  | Die Ausgabe endete unter einem Viertel der Anfrage trotz großem angegebenem Maximum. | Warnung · Niedrig | 60 Pkt. |
+|  | Das Modell beendete die Antwort selbst (finish_reason stop, eine vollständige Schlussbemerkung nach dem Zählen) unter einem Viertel der Anfrage. | Info | Nicht gewertet |
 |  | Keine verwertbare Antwort zur Beurteilung. | Nicht eindeutig · Niedrig | Nicht gewertet |
 
 ### `vision` — Prüfung der multimodalen Fähigkeit (Vision)

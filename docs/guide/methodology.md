@@ -823,7 +823,7 @@ profile's capability flags:
   requested tokens came back: the reported completion tokens, else an estimate
   from the text, with a reasoning model's reasoning tokens counted as delivered.
   Cut off below that, the relay clamps the output, which fails. A plausible
-  length passes, stopping below a quarter of it is flagged. When the reported
+  length passes, stopping below a quarter of it is flagged. A stop the model chose itself (`finish_reason: stop` with a complete closing remark after the count, e.g. "I can continue in another message.") is noted but not counted: the evidence records `ending`, `last_count` and `closing_text`. A bare count, one that breaks off mid-number or mid-sentence, or any other finish reason is still flagged. When the reported
   completion tokens and the text estimate of a non-reasoning model are more
   than 3x apart, the evidence notes it (billing judges the count).
 
@@ -872,6 +872,7 @@ feature nobody claims is noted but not counted.
 |  | Output stopped before the cap at a plausible length. | Pass | 90 pts |
 |  | Output stopped below a quarter of the requested length. | Warning · Low | 70 pts |
 |  | Output stopped below a quarter of the request despite a large claimed maximum. | Warning · Low | 60 pts |
+|  | The model ended the answer itself (finish_reason stop, a complete closing remark after the count) below a quarter of the request. | Info | Not counted |
 |  | No usable response to judge by. | Inconclusive · Low | Not counted |
 
 ### `vision` — Multimodal (vision) capability verification

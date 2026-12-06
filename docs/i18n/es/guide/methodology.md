@@ -873,7 +873,7 @@ las capacidades del perfil:
   informados o, si faltan, una estimación a partir del texto; en un modelo de
   razonamiento los tokens de razonamiento cuentan como entregados. Cortada por
   debajo, el relay limita la salida, lo que es un fallo. Una longitud
-  plausible es correcta, detenerse por debajo de una cuarta parte se señala.
+  plausible es correcta, detenerse por debajo de una cuarta parte se señala. Una parada que el propio modelo eligió (`finish_reason: stop` con un comentario final completo tras el conteo, p. ej. «Puedo continuar en otro mensaje.») se anota pero no computa; la evidencia registra `ending`, `last_count` y `closing_text`. Un conteo sin más, uno que se corta a mitad de número o de frase, o cualquier otro finish_reason sigue señalándose.
   Si los tokens de completion informados y la estimación del texto de un
   modelo sin razonamiento difieren más de 3 veces, la evidencia lo anota (la
   facturación juzga el recuento).
@@ -923,6 +923,7 @@ función que nadie declara se anota pero no computa.
 |  | La salida terminó antes del tope con una longitud plausible. | Correcto | 90 pts |
 |  | La salida terminó por debajo de un cuarto de la longitud pedida. | Advertencia · Baja | 70 pts |
 |  | La salida terminó por debajo de un cuarto de lo pedido pese a un máximo declarado grande. | Advertencia · Baja | 60 pts |
+|  | El modelo terminó la respuesta por sí mismo (finish_reason stop, un comentario final completo tras el conteo) por debajo de una cuarta parte de lo solicitado. | Info | No computa |
 |  | No hubo una respuesta útil para evaluar. | No concluyente · Baja | No computa |
 
 ### `vision` — Verificación de la capacidad multimodal (visión)
