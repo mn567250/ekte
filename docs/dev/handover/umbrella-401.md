@@ -13,8 +13,31 @@ Living document. Every agent reads it first and updates it last (in its own PR).
 ## Environment notes
 - Baseline on main: 4050 passed, 16 skipped (excluding `tests/a11y`).
 - `tests/a11y` fails here only because the venv's Playwright expects another browser build; not related to this work. Skip it.
-- `tinker-docs.thinkingmachines.ai` is not reachable from the cloud session.
-- The Inkling-2-Mini profile is NOT in the bundled KB (`ekte/knowledge/data/*.yaml`); the user imported it into a local kb.db.
+- `tinker-docs.thinkingmachines.ai` and `thinkingmachines.ai` are now reachable with `curl -sL` (since #391).
+- Since #391 the Inkling-2-Mini profile is in the bundled KB (`ekte/knowledge/data/thinkingmachines.yaml`); the user's local kb.db import still shadows it on their machine.
 
 ## Status / lessons learned
 (append one section per issue: what changed, files, gotchas for the next agent)
+
+### #391 Inkling-2-Mini KB profile (branch `claude/umbrella-401-391-inkling-kb`)
+**What changed (user decision: add a bundled profile).**
+- New `ekte/knowledge/data/thinkingmachines.yaml`: provider `thinkingmachines`, one model `thinkingmachines/Inkling-2-Mini` (aliases `Inkling-2-Mini`, `inkling-2-mini`, Tinker ids `:peft:262144`, `:peft:65536:free`). Context 1,000,000 ("up to 1M tokens", written literally rather than 1,048,576 so the context probe cannot over-claim), knowledge cutoff `2026-09-26` (model card "Post-training knowledge cutoff"), modalities text + vision/image, tools on, JSON mode/schema off (Tinker ignores `response_format`), max output and tokenizer unknown, no fingerprints (none measured).
+- `ekte/knowledge/identity.py`: `VENDOR_BRANDS` group `("thinking machines", "thinkingmachines", "inkling")`; `inkling` added to `AMBIGUOUS_BRAND_WORDS` (everyday English).
+- `tests/test_knowledge.py`: `_WITHOUT_MODEL_SPECIFIC["thinkingmachines"] = 1`. README counts via `scripts/update_kb_counts.py`. CHANGELOG `[Unreleased]` entry.
+
+**Documented effort list** (`reasoning_control.efforts`: `none, minimal, low, medium, high, xhigh, max`; `default: high`; `visible: raw`; `validates` left true):
+> "Thinking Machines models, such as Inkling, take a string or a number from 0.0 to 0.99. The default is 0.9. The strings map to numbers: none → 0.0, minimal → 0.1, low → 0.2, medium → 0.7, high → 0.9, and xhigh and max → 0.99."
+> "A value that the model does not take returns HTTP 400, and the error message lists the values that the model accepts."
+— https://tinker-docs.thinkingmachines.ai/inference/openai/chat-completions/ (read 2026-12-06)
+
+The cookbook preset table (https://tinker-docs.thinkingmachines.ai/cookbook/inkling/thinking-effort/) lists only `none … xhigh`, with `high (default)`, and says "effort=0.0 conditions the model toward no reasoning; it does not enforce a hard no-reasoning constraint". The model card: "Setting reasoning effort to its minimum does not fully disable reasoning."
+
+**Verdict for the issue:** `max` IS supported by the official API, but only as an alias of `xhigh` (same 0.99). The LM Studio rejection (`Supported values: none, minimal, low, medium, high, xhigh`) is a local-runtime limitation, so the profile was not changed to drop `max`.
+
+**Gotchas for the next agent (#392, reasoning_effort detector falls back to the highest answering level):**
+- With this profile, a local runtime refusing `max` is expected; the top *answering* level is `xhigh`, which is the same scalar as `max` on Tinker, so falling back to it loses nothing for Inkling. Do not treat a refused alias at the top as a substitution signal by itself.
+- `none` is not "reasoning off" for Inkling: any check that expects zero reasoning tokens at `none` would false-positive. The effect check compares lowest vs top only, which is fine.
+- `xhigh` and `max` are tied; a monotonicity (rho) check over all levels sees a tie at the top.
+- Only Inkling-2-Mini was added. The pricing page also lists Inkling 2 Small, Inkling (retiring 2026-12-14) and Inkling-Small; the same chat-completions sentence covers their efforts, but their model cards were not read.
+- `ekte kb-import --check <file>` on a packaged file warns "replaces …/… from packaged" — harmless.
+

@@ -22,6 +22,20 @@ ekte has three eras:
 
 ### Added
 
+- **Knowledge base: Thinking Machines Lab, `thinkingmachines/Inkling-2-Mini`**
+  ([#391](https://github.com/mn567250/ekte/issues/391)). New provider file
+  `thinkingmachines.yaml` with one profile (aliases `Inkling-2-Mini` and the
+  Tinker ids `:peft:262144`, `:peft:65536:free`), sourced from the official
+  model card and the Tinker docs: 1M-token context, text and image input,
+  post-training knowledge cutoff 2026-09-26, and a `reasoning_control` block
+  with the documented `reasoning_effort` strings `none, minimal, low, medium,
+  high, xhigh, max` (default `high`; `max` is an alias of `xhigh`, both 0.99 on
+  Tinker's scalar scale; `none` does not fully disable reasoning). Endpoints
+  serving this id now resolve to a profile, which can change verdicts. A
+  local runtime that rejects `max` (seen with LM Studio) is narrower than the
+  documented API. `VENDOR_BRANDS` gains the Thinking Machines group
+  (`inkling` is an ambiguous brand word).
+
 - **Knowledge base: Cohere Embed 5 profiles (`embed-v5.0-pro`,
   `embed-v5.0-fast`)** ([#383](https://github.com/mn567250/ekte/issues/383)).
   Both ids now resolve, so an embedding audit of them compares the returned
