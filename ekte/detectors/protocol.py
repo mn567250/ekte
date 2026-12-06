@@ -14,14 +14,18 @@ from __future__ import annotations
 
 from ekte import prompts
 from ekte.clients import detect_api
+from ekte.clients.reasoning import reasoning_text
 from ekte.context import AuditContext
 from ekte.detectors import advice
 from ekte.detectors.base import Detector, register
 from ekte.detectors.helpers import contains_ci
 from ekte.detectors.scale import Scale, outcome
 from ekte.models import DetectorResult, Dimension, RequestSpec, Severity, Status
+from ekte.utils.redact import redact_text
 
 _NO_RESPONSE = "No usable response to judge by."
+# Characters of reasoning kept as evidence when the stop sequence cut it.
+_REASONING_TAIL = 160
 
 SCALE = Scale(
     outcome("protocol.multi_turn", "recalled", 100.0, Status.PASS,
@@ -36,6 +40,8 @@ SCALE = Scale(
             label="Stop handling could not be confirmed from the text."),
     outcome("protocol.stop", "ignored", 60.0, Status.WARN, Severity.LOW,
             label="Text after the stop sequence was returned."),
+    outcome("protocol.stop", "stopped_in_reasoning", 70.0, Status.WARN, Severity.LOW,
+            label="The stop sequence ended the reasoning, so no answer was returned."),
     outcome("protocol.stop", "no_content", None, Status.INCONCLUSIVE, Severity.LOW,
             label=_NO_RESPONSE),
     outcome("protocol.stop", "not_applicable", None, Status.INFO,
@@ -145,8 +151,53 @@ class ProtocolDetector(Detector):
             stop="STOP",
             temperature=0.0,
             max_tokens=32,
+            # the reasoning text, quoted when the stop sequence cut it (#396)
+            capture_raw=True,
         )
         outcome = await ctx.client.complete(spec)
+        if (
+            outcome.ok
+            and not outcome.has_content()
+            and not outcome.tool_calls
+            and outcome.finish_reason == "stop"
+            and outcome.reasoning_chars > 0
+        ):
+            # The runtime applied the stop sequence to the (hidden) reasoning:
+            # the model quoted the stop word while planning its answer, and the
+            # whole response ended there with an empty answer (#396).
+            tail = redact_text(reasoning_text(outcome.raw_body)[-_REASONING_TAIL:])
+            result.findings.append(
+                SCALE.finding(
+                    "protocol.stop",
+                    "stopped_in_reasoning",
+                    recommendation=(
+                        "The runtime applies stop sequences to the model's reasoning as "
+                        "well as to its answer, so a stop word the model thinks about ends "
+                        "the response before any answer. Ask the runtime to apply stop "
+                        "sequences to the answer only, or avoid stop sequences with "
+                        "reasoning models on this endpoint."
+                    ),
+                    calls=[outcome],
+                    id="protocol.stop_in_reasoning",
+                    title="Stop sequence cut the reasoning",
+                    summary=(
+                        f"No answer and finish_reason=stop after {outcome.reasoning_chars} "
+                        "characters of reasoning: the stop sequence was applied to the "
+                        "reasoning, which ended the response before the answer."
+                    ),
+                    evidence={
+                        "finish_reason": outcome.finish_reason,
+                        "reasoning_chars": outcome.reasoning_chars,
+                        "reasoning_kinds": list(outcome.reasoning_kinds),
+                        "reasoning_tail": tail,
+                        # the tail ends right where "STOP" would have followed
+                        "ends_before_stop": bool(tail)
+                        and contains_ci(tail[-40:], "alpha")
+                        and "STOP" not in tail,
+                    },
+                )
+            )
+            return
         if not (outcome.ok and outcome.has_content()):
             result.findings.append(
                 SCALE.finding(
