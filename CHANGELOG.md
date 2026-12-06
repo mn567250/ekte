@@ -317,6 +317,16 @@ ekte has three eras:
 
 ### Fixed
 
+- **A local runtime refusing a documented effort level no longer caps the run**
+  ([#393](https://github.com/mn567250/ekte/issues/393)). Without a baseline,
+  `reasoning_support.level` now reports a level the knowledge base lists that a
+  host on this machine or a private network (the `security.tls` test) refuses
+  with a 4xx as `rejected_by_runtime` (Info, not counted), with the values the
+  error lists as evidence, and a recommendation that fits a local runtime. It no
+  longer raises the risk to medium nor caps the score at 69 (a local LM Studio
+  refusing `max` for Inkling-2-Mini: 95.3 capped to 69/D). A remote relay keeps
+  `rejected` (Warning · Medium), even when the error lists the values it takes,
+  and a baseline that accepts the level still makes it `dropped_by_relay`.
 - **`reasoning_effort` judges the levels that answered** ([#392](https://github.com/mn567250/ekte/issues/392)).
   A refused effort level (e.g. `max` on a local runtime that lacks the
   alias) no longer leaves the effect and billing checks not assessed: they

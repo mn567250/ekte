@@ -706,6 +706,8 @@ middels. I sammenligningsmodus går nivåene som avvises eller godtas utenfor de
 native protokollen også til referansen, som skiller et relé som dropper et nivå
 fra en begrensning i modellen; en godtatt kontroll går også til referansen.
 
+Uten referanse er et nivå kunnskapsbasen oppgir, og som en vert på denne maskinen eller i et privat nettverk (samme test som `security.tls` bruker) avviser med en 4xx, en begrensning i kjøremiljøet som serverer modellen, for eksempel en lokal server som validerer innsatsen mot sin egen liste: det er informativt og hever verken risikoen eller begrenser poengsummen. Verdiene feilen lister opp, tas vare på som bevis. Verdilisten fra et eksternt endepunkt er ikke slikt bevis, fordi et leverandør-API som serverer en annen modell, lister den modellens verdier på samme måte; der forblir nivået avvist.
+
 | Kontroll | Utfall | Status | Effekt |
 |---|---|---|---|
 | `reasoning_support.control` | Den ugyldige innsatsverdien ble avvist med 4xx mens et nivå kunnskapsbasen oppgir ble godtatt: parameteren når et endepunkt som validerer den; telles ikke. | Info | Telles ikke |
@@ -719,6 +721,7 @@ fra en begrensning i modellen; en godtatt kontroll går også til referansen.
 |  | Et nivå som kunnskapsbasen ikke oppgir, ble avslått med en 4xx. | Bestått | 100 poeng |
 |  | Et nivå kunnskapsbasen ikke oppgir ble avvist, men det ble også hvert nivå den oppgir, så avvisningen kan gjelde forespørselen; telles ikke. | Uavklart · Lav | Telles ikke |
 |  | Et nivå som kunnskapsbasen oppgir, ble avvist med en 4xx, uten referanse å sammenligne med. | Advarsel · Middels | 30 poeng |
+|  | Et nivå som kunnskapsbasen oppgir, ble avvist med en 4xx av en lokal vert eller en vert i et privat nettverk: en begrensning i kjøremiljøet som serverer modellen; telles ikke. | Info | Telles ikke |
 |  | Et nivå som kunnskapsbasen oppgir, ble avvist med en 4xx, mens referansen godtar det. | Ikke bestått · Middels | 15 poeng |
 |  | Et nivå som kunnskapsbasen oppgir, ble også avvist av referansen: en grense i modellen; telles ikke. | Info | Telles ikke |
 |  | Et nivå den oppgitte modellen avviser ble godtatt i to kall, mens den ugyldige verdien ble avvist, på leverandørens native protokoll eller med referansen som avviser det: en annen modell leveres. | Ikke bestått · Høy | 0 poeng |

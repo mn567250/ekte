@@ -734,6 +734,8 @@ protocolo nativo também vão para a linha de base, o que distingue um relay que
 descarta um nível de um limite do modelo; um controlo aceite também vai para a
 linha de base.
 
+Sem referência, um nível que a base de conhecimento lista e que um host desta máquina ou de uma rede privada (o mesmo teste que `security.tls` usa) rejeita com um 4xx é um limite do runtime que serve o modelo, por exemplo um servidor local que valida o esforço com a sua própria lista: é informativo e não eleva o risco nem limita a pontuação. Os valores que o erro lista são guardados como prova. A lista de valores de um endpoint remoto não é tal prova, pois uma API do fornecedor que serve outro modelo lista os valores desse modelo da mesma forma; aí o nível continua rejeitado.
+
 | Verificação | Resultado | Estado | Efeito |
 |---|---|---|---|
 | `reasoning_support.control` | O valor de esforço inválido foi rejeitado com um 4xx enquanto um nível que a base de conhecimento lista era aceite: o parâmetro chega a um endpoint que o valida; não contado. | Info | Não contabilizado |
@@ -747,6 +749,7 @@ linha de base.
 |  | Um nível que a base de conhecimento não lista foi recusado com um 4xx. | Aprovado | 100 pts |
 |  | Um nível que a base de conhecimento não lista foi recusado, mas também todos os que lista, por isso a recusa pode dizer respeito ao pedido; não contado. | Inconclusivo · Baixa | Não contabilizado |
 |  | Um nível que a base de conhecimento lista foi rejeitado com um 4xx, sem referência para comparar. | Aviso · Média | 30 pts |
+|  | Um nível que a base de conhecimento lista foi rejeitado com um 4xx por um host local ou de rede privada: um limite do runtime que serve o modelo; não contabilizado. | Info | Não contabilizado |
 |  | Um nível que a base de conhecimento lista foi rejeitado com um 4xx, enquanto a referência o aceita. | Falha · Média | 15 pts |
 |  | Um nível que a base de conhecimento lista também foi rejeitado pela referência: um limite do modelo; não contado. | Info | Não contabilizado |
 |  | Um nível que o modelo declarado recusa foi aceite em duas chamadas, enquanto o valor inválido era rejeitado, no protocolo nativo do fornecedor ou com a linha de base a recusá-lo: é servido outro modelo. | Falha · Alta | 0 pts |

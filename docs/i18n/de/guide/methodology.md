@@ -755,6 +755,8 @@ Baseline; so lässt sich ein Relay, das eine Stufe verwirft, von einer Grenze
 des Modells unterscheiden; ein akzeptierter Kontrollwert geht ebenfalls an die
 Baseline.
 
+Ohne Baseline ist eine Stufe, die die Wissensbasis nennt und die ein Host auf diesem Rechner oder im privaten Netz (derselbe Test wie bei `security.tls`) mit 4xx ablehnt, eine Grenze der ausführenden Laufzeitumgebung, etwa eines lokalen Servers, der den Aufwand gegen seine eigene Liste prüft: Sie ist informativ und hebt weder das Risiko an noch deckelt sie die Punktzahl. Die Werte, die der Fehler nennt, werden als Beleg festgehalten. Die Werteliste eines entfernten Endpunkts ist kein solcher Beleg, denn eine Anbieter-API, die ein anderes Modell ausliefert, nennt dessen Werte auf dieselbe Weise; dort bleibt die Stufe abgelehnt.
+
 | Prüfung | Ergebnis | Status | Wirkung |
 |---|---|---|---|
 | `reasoning_support.control` | Der ungültige Aufwandswert wurde mit 4xx abgelehnt, während eine Stufe, die die Wissensbasis nennt, akzeptiert wurde: Der Parameter erreicht einen validierenden Endpunkt; nicht gewertet. | Info | Nicht gewertet |
@@ -768,6 +770,7 @@ Baseline.
 |  | Eine Stufe, die die Wissensbasis nicht nennt, wurde mit 4xx abgewiesen. | Bestanden | 100 Pkt. |
 |  | Eine Stufe, die die Wissensbasis nicht nennt, wurde abgewiesen, aber ebenso jede Stufe, die sie nennt; die Abweisung kann also die Anfrage betreffen; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
 |  | Eine Stufe, die die Wissensbasis nennt, wurde mit 4xx abgelehnt, ohne Baseline zum Vergleich. | Warnung · Mittel | 30 Pkt. |
+|  | Eine Stufe, die die Wissensbasis nennt, wurde von einem lokalen Host oder einem Host im privaten Netz mit 4xx abgelehnt: eine Grenze der ausführenden Laufzeitumgebung; nicht gewertet. | Info | Nicht gewertet |
 |  | Eine Stufe, die die Wissensbasis nennt, wurde mit 4xx abgelehnt, während die Baseline sie akzeptiert. | Fehlgeschlagen · Mittel | 15 Pkt. |
 |  | Eine Stufe, die die Wissensbasis nennt, wurde auch von der Baseline abgelehnt: eine Grenze des Modells; nicht gewertet. | Info | Nicht gewertet |
 |  | Eine Stufe, die das angegebene Modell abweist, wurde bei zwei Anfragen akzeptiert, während der ungültige Wert abgelehnt wurde, auf dem nativen Protokoll des Anbieters oder bei Abweisung durch die Baseline: Ein anderes Modell wird ausgeliefert. | Fehlgeschlagen · Hoch | 0 Pkt. |

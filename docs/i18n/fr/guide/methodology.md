@@ -751,6 +751,8 @@ mode comparaison, les niveaux rejetés ou acceptés hors du protocole natif sont
 aussi envoyés à la référence, ce qui distingue un relais qui abandonne un niveau
 d'une limite du modèle ; un contrôle accepté est aussi envoyé à la référence.
 
+Sans référence, un niveau que la base de connaissances liste et qu'un hôte de cette machine ou d'un réseau privé (le même test que `security.tls`) rejette avec un 4xx est une limite de l'environnement d'exécution qui sert le modèle, par exemple un serveur local qui valide l'effort selon sa propre liste : il est informatif et n'élève pas le risque ni ne plafonne le score. Les valeurs que l'erreur liste sont conservées comme preuve. La liste de valeurs d'un point d'accès distant n'est pas une telle preuve, car une API de fournisseur qui sert un autre modèle liste les valeurs de ce modèle de la même façon ; là, le niveau reste rejeté.
+
 | Contrôle | Résultat | Statut | Effet |
 |---|---|---|---|
 | `reasoning_support.control` | La valeur d'effort invalide a été rejetée avec un 4xx alors qu'un niveau listé par la base de connaissances était accepté : le paramètre atteint un endpoint qui le valide ; non compté. | Info | Non compté |
@@ -764,6 +766,7 @@ d'une limite du modèle ; un contrôle accepté est aussi envoyé à la référe
 |  | Un niveau que la base de connaissances ne liste pas a été refusé avec un 4xx. | Réussi | 100 pts |
 |  | Un niveau non listé par la base de connaissances a été refusé, mais tous les niveaux listés aussi, donc le refus peut viser la requête ; non compté. | Non concluant · Faible | Non compté |
 |  | Un niveau que la base de connaissances liste a été rejeté avec un 4xx, sans référence pour comparer. | Avertissement · Moyenne | 30 pts |
+|  | Un niveau que la base de connaissances liste a été rejeté avec un 4xx par un hôte local ou du réseau privé : une limite de l'environnement d'exécution qui sert le modèle ; non compté. | Info | Non compté |
 |  | Un niveau que la base de connaissances liste a été rejeté avec un 4xx, alors que la référence l'accepte. | Échec · Moyenne | 15 pts |
 |  | Un niveau que la base de connaissances liste a aussi été rejeté par la référence : une limite du modèle ; non compté. | Info | Non compté |
 |  | Un niveau que le modèle annoncé refuse a été accepté sur deux appels, alors que la valeur invalide était rejetée, sur le protocole natif du fournisseur ou avec une référence qui le refuse : un autre modèle est servi. | Échec · Élevée | 0 pts |
