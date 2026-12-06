@@ -613,7 +613,7 @@ modello, e la data limite è spesso condivisa.
    non KNOWN dopo è coerente; UNKNOWN prima, come risponderebbe un modello con
    un cutoff precedente, è un avviso BASSO che detrae come un fingerprint di
    peso 1 (MEDIO quando la baseline risponde KNOWN); KNOWN dopo è registrato
-   come Info. Ripete la prova del controllo del cutoff, quindi non conta per
+   come Info. Le risposte sono un'autodichiarazione del modello sui propri dati di addestramento, non un test di ciò che sa davvero (un modello può semplicemente tirare a indovinare il proprio cutoff); i risultati lo dicono, la loro prova riporta `method: self_report` e il peso resta 1. Sonde su eventi datati e verificabili sono un lavoro successivo previsto. Ripete la prova del controllo del cutoff, quindi non conta per
    l'aggregato. Gli scostamenti sono valori iniziali stimati, non ancora
    calibrati su modelli genuini
    ([#290](https://github.com/mn567250/ekte/issues/290)). Senza un mese di
@@ -668,12 +668,12 @@ Lo dicono anche il riepilogo del verdetto e la motivazione della dimensione iden
 |  | Il limite di conoscenza dichiarato è di oltre 12 mesi precedente, ma anche quello della baseline: un problema della base di conoscenza, non una prova contro il relay; nessuna detrazione. | Info | Nessuna detrazione |
 |  | Il limite di conoscenza dichiarato si discosta di oltre 6 mesi, ma non è di oltre 12 mesi precedente: registrato, non giudicato. | Info | Nessuna detrazione |
 |  | Nessuna risposta nel formato CUTOFF=YYYY-MM da giudicare. | Non conclusivo | Nessuna detrazione |
-| `model_identity.recency` | Gli eventi di 6 mesi prima del cutoff dichiarato sono noti, quelli di 9 mesi dopo no. | Superato | Nessuna detrazione |
-|  | Gli eventi di 6 mesi prima del cutoff dichiarato sono ignoti, come risponderebbe un modello con un cutoff precedente: detrae la sua quota di peso su 100 punti. | Avviso · Bassa | fino a −25 pt |
-|  | Gli eventi di 6 mesi prima del cutoff dichiarato sono ignoti mentre la baseline li conosce: detrae la sua quota di peso su 100 punti. | Avviso · Media | fino a −25 pt |
-|  | Gli eventi di 6 mesi prima del cutoff dichiarato sono ignoti, ma nemmeno la baseline li conosce: un problema della knowledge base, non una prova contro il relay; nessuna detrazione. | Info | Nessuna detrazione |
-|  | Si dichiarano noti eventi di 9 mesi dopo il cutoff dichiarato: registrato, non giudicato. | Info | Nessuna detrazione |
-|  | Nessuna risposta KNOWN o UNKNOWN su cui giudicare. | Non conclusivo | Nessuna detrazione |
+| `model_identity.recency` | Autodichiarazione: il modello dice che i suoi dati di addestramento coprono gli eventi di 6 mesi prima del cutoff dichiarato e non quelli di 9 mesi dopo. | Superato | Nessuna detrazione |
+|  | Autodichiarazione: il modello dice che i suoi dati di addestramento non coprono gli eventi di 6 mesi prima del cutoff dichiarato, come risponderebbe un modello con un cutoff precedente: detrae la sua quota di peso su 100 punti. | Avviso · Bassa | fino a −25 pt |
+|  | Autodichiarazione: il modello dice che i suoi dati di addestramento non coprono gli eventi di 6 mesi prima del cutoff dichiarato mentre la baseline dice di sì: detrae la sua quota di peso su 100 punti. | Avviso · Media | fino a −25 pt |
+|  | Autodichiarazione: il modello dice che i suoi dati di addestramento non coprono gli eventi di 6 mesi prima del cutoff dichiarato, ma la baseline dice lo stesso: un problema della knowledge base, non una prova contro il relay; nessuna detrazione. | Info | Nessuna detrazione |
+|  | Autodichiarazione: il modello dice che i suoi dati di addestramento coprono eventi di 9 mesi dopo il cutoff dichiarato: registrato, non giudicato. | Info | Nessuna detrazione |
+|  | Nessuna autodichiarazione KNOWN o UNKNOWN su cui giudicare. | Non conclusivo | Nessuna detrazione |
 | `model_identity.fp_aggregate` | Due o più impronte comportamentali si sono discostate. | Avviso · Media | Nessuna detrazione |
 | `model_identity.model_field` | Il campo model restituito corrispondeva al modello richiesto. | Superato | Nessuna detrazione |
 |  | Il campo model restituito indica un modello diverso o più piccolo. | Avviso · Media | Nessuna detrazione |

@@ -302,6 +302,17 @@ ekte has three eras:
 
 ### Changed
 
+- **The knowledge-recency check says it is a self-report** ([#400](https://github.com/mn567250/ekte/issues/400)).
+  `model_identity.recency` asks the model whether its training data covers a
+  given month, so it measures what the model believes about its cutoff, not
+  what it knows: a reasoning model guessed "likely 2024/2025" and answered
+  UNKNOWN for a month well inside its documented cutoff. Its titles, summaries
+  and scale labels now say "self-report", the `earlier`, `corroborated` and
+  `claims_later` findings get a recommendation to treat it as weak evidence,
+  and the evidence gains `method: self_report`. Severity and weight (1) are
+  unchanged. Probes about dated, verifiable events are a later follow-up
+  ([#290](https://github.com/mn567250/ekte/issues/290)).
+
 - **Knowledge base follow-ups from the reasoning audit** ([#339](https://github.com/mn567250/ekte/issues/339),
   [#104](https://github.com/mn567250/ekte/issues/104)). Liquid AI gets its
   first-party base URL `https://api.liquid.ai/openai/v1` (OpenAI-compatible,
