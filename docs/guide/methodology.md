@@ -329,6 +329,8 @@ a deliberately invalid request (empty `messages`) that must be rejected with a
 parameter, so against a Responses API target the stop probe is not sent and the
 check is noted as not applicable (not counted) instead of blaming the relay.
 
+When the answer is empty, `finish_reason` is `stop` and the response carried reasoning, the runtime applied the stop sequence to the reasoning: the model quoted the stop word while planning and the response ended there. That is reported as its own outcome (warning, low) with the last 160 characters of the reasoning as evidence (home-directory user names removed), not as an inconclusive check. The probe is not repeated: any prompt that makes the model print the stop word also makes a reasoning model think it.
+
 | Check | Outcome | Status | Effect |
 |---|---|---|---|
 | `protocol.multi_turn` | The color from an earlier turn was recalled. | Pass | 100 pts |
@@ -337,6 +339,7 @@ check is noted as not applicable (not counted) instead of blaming the relay.
 | `protocol.stop` | Output stopped at the stop sequence. | Pass | 100 pts |
 |  | Stop handling could not be confirmed from the text. | Warning · Low | 70 pts |
 |  | Text after the stop sequence was returned. | Warning · Low | 60 pts |
+|  | The stop sequence ended the reasoning, so no answer was returned. | Warning · Low | 70 pts |
 |  | No usable response to judge by. | Inconclusive · Low | Not counted |
 |  | The Responses API has no stop parameter; not checked, not counted. | Info | Not counted |
 | `protocol.error_schema` | Rejected with a 4xx and an OpenAI-style error body. | Pass | 100 pts |

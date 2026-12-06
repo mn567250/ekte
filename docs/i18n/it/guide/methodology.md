@@ -351,6 +351,8 @@ La Responses API non ha il parametro `stop`, quindi con un obiettivo Responses A
 la sonda di stop non viene inviata e la verifica è annotata come non applicabile
 (non conteggiata) invece di incolpare il relay.
 
+Quando la risposta è vuota, `finish_reason` è `stop` e la risposta conteneva ragionamento, il runtime ha applicato la sequenza di stop al ragionamento: il modello ha citato la parola di stop mentre pianificava e la risposta è finita lì. Viene segnalato come esito a sé (avviso, bassa) con gli ultimi 160 caratteri del ragionamento come prova (nomi utente delle directory home rimossi), non come controllo non conclusivo. La sonda non viene ripetuta: qualsiasi prompt che faccia scrivere al modello la parola di stop fa anche sì che un modello di ragionamento ci pensi.
+
 | Controllo | Esito | Stato | Effetto |
 |---|---|---|---|
 | `protocol.multi_turn` | Il colore di un turno precedente è stato ricordato. | Superato | 100 pt |
@@ -359,6 +361,7 @@ la sonda di stop non viene inviata e la verifica è annotata come non applicabil
 | `protocol.stop` | L'output si è fermato alla sequenza di stop. | Superato | 100 pt |
 |  | Non è stato possibile confermare la gestione dello stop dal testo. | Avviso · Bassa | 70 pt |
 |  | È stato restituito testo dopo la sequenza di stop. | Avviso · Bassa | 60 pt |
+|  | La sequenza di stop ha interrotto il ragionamento, quindi non è stata restituita alcuna risposta. | Avviso · Bassa | 70 pt |
 |  | Nessuna risposta utilizzabile per valutare. | Non conclusivo · Bassa | Non conteggiato |
 |  | La Responses API non ha il parametro stop; non verificato, non conteggiato. | Info | Non conteggiato |
 | `protocol.error_schema` | Rifiutata con un 4xx e un corpo di errore in stile OpenAI. | Superato | 100 pt |

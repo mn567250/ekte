@@ -346,6 +346,8 @@ A Responses API não tem parâmetro `stop`, por isso contra um alvo Responses AP
 o teste de paragem não é enviado e a verificação é registada como não aplicável
 (não contabilizada) em vez de culpar o relay.
 
+Quando a resposta está vazia, `finish_reason` é `stop` e a resposta trazia raciocínio, o ambiente de execução aplicou a sequência de paragem ao raciocínio: o modelo citou a palavra de paragem ao planear e a resposta terminou aí. Isto é comunicado como um resultado próprio (aviso, baixa) com os últimos 160 caracteres do raciocínio como evidência (nomes de utilizador de diretórios pessoais removidos), não como uma verificação inconclusiva. A sonda não é repetida: qualquer prompt que faça o modelo escrever a palavra de paragem também faz um modelo de raciocínio pensar nela.
+
 | Verificação | Resultado | Estado | Efeito |
 |---|---|---|---|
 | `protocol.multi_turn` | A cor de um turno anterior foi recordada. | Aprovado | 100 pts |
@@ -354,6 +356,7 @@ o teste de paragem não é enviado e a verificação é registada como não apli
 | `protocol.stop` | A saída parou na sequência de paragem. | Aprovado | 100 pts |
 |  | Não foi possível confirmar o tratamento da paragem pelo texto. | Aviso · Baixa | 70 pts |
 |  | Foi devolvido texto após a sequência de paragem. | Aviso · Baixa | 60 pts |
+|  | A sequência de paragem terminou o raciocínio, por isso não foi devolvida nenhuma resposta. | Aviso · Baixa | 70 pts |
 |  | Nenhuma resposta utilizável para avaliar. | Inconclusivo · Baixa | Não contabilizado |
 |  | A Responses API não tem parâmetro stop; não é verificado nem contabilizado. | Info | Não contabilizado |
 | `protocol.error_schema` | Rejeitada com um 4xx e um corpo de erro no estilo OpenAI. | Aprovado | 100 pts |

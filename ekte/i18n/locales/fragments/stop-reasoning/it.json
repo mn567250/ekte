@@ -1,0 +1,7 @@
+{
+ "strings": {
+  "The stop sequence ended the reasoning, so no answer was returned.": "La sequenza di stop ha interrotto il ragionamento, quindi non è stata restituita alcuna risposta.",
+  "Stop sequence cut the reasoning": "La sequenza di stop ha tagliato il ragionamento",
+  "The runtime applies stop sequences to the model's reasoning as well as to its answer, so a stop word the model thinks about ends the response before any answer. Ask the runtime to apply stop sequences to the answer only, or avoid stop sequences with reasoning models on this endpoint.": "Il runtime applica le sequenze di stop al ragionamento del modello oltre che alla sua risposta, quindi una parola di stop a cui il modello pensa termina la risposta prima che inizi. Chiedete che il runtime applichi le sequenze di stop solo alla risposta, oppure evitate le sequenze di stop con i modelli di ragionamento su questo endpoint."
+ }
+}

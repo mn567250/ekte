@@ -356,6 +356,8 @@ Die Responses API hat keinen `stop`-Parameter; bei einem Ziel mit Responses API
 wird der Stop-Test daher nicht gesendet und die Prüfung als nicht anwendbar
 vermerkt (nicht gewertet), statt dem Relay die Schuld zu geben.
 
+Ist die Antwort leer, `finish_reason` gleich `stop` und enthielt die Antwort Reasoning, so hat die Laufzeitumgebung die Stoppsequenz auf das Reasoning angewendet: Das Modell hat das Stoppwort beim Planen zitiert, und die Antwort endete dort. Das wird als eigenes Ergebnis gemeldet (Warnung, niedrig), mit den letzten 160 Zeichen des Reasonings als Beleg (Benutzernamen aus Home-Verzeichnissen entfernt), nicht als nicht eindeutige Prüfung. Die Probe wird nicht wiederholt: Jeder Prompt, der das Modell das Stoppwort ausgeben lässt, lässt ein Reasoning-Modell auch darüber nachdenken.
+
 | Prüfung | Ergebnis | Status | Wirkung |
 |---|---|---|---|
 | `protocol.multi_turn` | Die Farbe aus einer früheren Runde wurde wiedergegeben. | Bestanden | 100 Pkt. |
@@ -364,6 +366,7 @@ vermerkt (nicht gewertet), statt dem Relay die Schuld zu geben.
 | `protocol.stop` | Die Ausgabe endete an der Stoppsequenz. | Bestanden | 100 Pkt. |
 |  | Die Stopp-Behandlung ließ sich anhand des Textes nicht bestätigen. | Warnung · Niedrig | 70 Pkt. |
 |  | Text nach der Stoppsequenz wurde zurückgegeben. | Warnung · Niedrig | 60 Pkt. |
+|  | Die Stoppsequenz beendete das Reasoning, daher wurde keine Antwort zurückgegeben. | Warnung · Niedrig | 70 Pkt. |
 |  | Keine verwertbare Antwort zur Beurteilung. | Nicht eindeutig · Niedrig | Nicht gewertet |
 |  | Die Responses API hat keinen stop-Parameter; nicht geprüft, nicht gezählt. | Info | Nicht gewertet |
 | `protocol.error_schema` | Mit einem 4xx und einem Fehlerobjekt im OpenAI-Stil abgelehnt. | Bestanden | 100 Pkt. |

@@ -335,6 +335,8 @@ med en feilbody i OpenAI-stil. Responses API har ingen `stop`-parameter, så mot
 et mål med Responses API sendes ikke stopp-proben, og kontrollen noteres som
 ikke aktuell (telles ikke) i stedet for å legge skylden på reléet.
 
+Når svaret er tomt, `finish_reason` er `stop` og responsen inneholdt resonnering, har kjøremiljøet brukt stoppsekvensen på resonneringen: modellen siterte stoppordet mens den planla, og responsen sluttet der. Det rapporteres som et eget utfall (advarsel, lav) med de siste 160 tegnene av resonneringen som bevis (brukernavn fra hjemmekataloger fjernet), ikke som en uavklart sjekk. Proben gjentas ikke: enhver prompt som får modellen til å skrive stoppordet, får også en resonneringsmodell til å tenke på det.
+
 | Kontroll | Utfall | Status | Effekt |
 |---|---|---|---|
 | `protocol.multi_turn` | Fargen fra en tidligere tur ble husket. | Bestått | 100 poeng |
@@ -343,6 +345,7 @@ ikke aktuell (telles ikke) i stedet for å legge skylden på reléet.
 | `protocol.stop` | Utdataen stoppet ved stoppsekvensen. | Bestått | 100 poeng |
 |  | Håndteringen av stopp kunne ikke bekreftes ut fra teksten. | Advarsel · Lav | 70 poeng |
 |  | Tekst etter stoppsekvensen ble returnert. | Advarsel · Lav | 60 poeng |
+|  | Stoppsekvensen avsluttet resonneringen, så ingen svar ble returnert. | Advarsel · Lav | 70 poeng |
 |  | Ikke noe brukbart svar å vurdere. | Uavklart · Lav | Telles ikke |
 |  | Responses API har ingen stop-parameter; ikke kontrollert, telles ikke. | Info | Telles ikke |
 | `protocol.error_schema` | Avvist med en 4xx og en feilbody i OpenAI-stil. | Bestått | 100 poeng |
