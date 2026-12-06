@@ -99,3 +99,7 @@ The cookbook preset table (https://tinker-docs.thinkingmachines.ai/cookbook/inkl
 - Open point for the orchestrator: the baseline/KB throughput reference still compares content-only decode, so a reasoning model with streamed reasoning and no content gets no `performance.reference` finding.
 
 **Next: #395** (redact home-directory paths from stored error text). Look at where error text is redacted before storage (`redact_text` in the clients, `recorder._error_text`, `errorclass`, report notes/warnings) and whether a shared helper can strip `$HOME`/`/Users/<name>`/`C:\Users\<name>` prefixes.
+
+### Orchestrator notes after #394
+- Accepted: any streamed reasoning switches TTFT/decode to the either-kind basis (consistent with the streaming detector).
+- Accepted: `performance.reference` stays content-only (different basis than KB/baseline references); not extended.
