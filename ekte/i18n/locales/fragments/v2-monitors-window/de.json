@@ -26,9 +26,9 @@
   "{h} of 168 hours a week · about {runs} runs instead of {all} (−{pct} %).": "{h} von 168 Stunden pro Woche · etwa {runs} Läufe statt {all} (−{pct} %).",
   "The check interval ({every}) is longer than the window: start times slide, and a run that would start after the window waits for the next one.": "Das Prüfintervall ({every}) ist länger als das Fenster: Startzeiten verschieben sich, und ein Lauf, der nach dem Fenster starten würde, wartet auf das nächste.",
   "Doesn't run": "Läuft nicht",
-  "The monitor runs at its check interval at any time of day.": "Der Monitor läuft zu jeder Tageszeit in seinem Prüfintervall.",
+  "The monitor runs at its check interval at any time of day.": "Die Überwachung läuft zu jeder Tageszeit in ihrem Prüfintervall.",
   "Runs {h} of 168 hours a week.": "Läuft {h} von 168 Stunden pro Woche.",
   "Runs {n} of {b} hours": "Läuft {n} von {b} Stunden",
-  "share of each block's hours it runs": "Anteil der Stunden je Block, in denen er läuft"
+  "share of each block's hours it runs": "Anteil der Stunden je Block, in denen sie läuft"
  }
 }

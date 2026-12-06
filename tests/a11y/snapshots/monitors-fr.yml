@@ -188,7 +188,7 @@
             - button "Jours ouvrés"
             - button "Jours ouvrés 07–19"
             - button "Personnalisé"
-          - paragraph: Le moniteur s’exécute à son intervalle de contrôle à toute heure de la journée.
+          - paragraph: La surveillance s’exécute à son intervalle de contrôle à toute heure de la journée.
         - button "Activer la surveillance"
       - button "Supprimer"
       - button "Exécuter maintenant"

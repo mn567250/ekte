@@ -188,7 +188,7 @@
             - button "Ukedager"
             - button "Ukedager 07–19"
             - button "Egendefinert"
-          - paragraph: Monitoren kjører med sitt kontrollintervall til alle døgnets tider.
+          - paragraph: Overvåkingen kjører med sitt kontrollintervall til alle døgnets tider.
         - button "Aktiver overvåking"
       - button "Slett"
       - button "Kjør nå"

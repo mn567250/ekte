@@ -51,11 +51,11 @@
     - definition:
       - code: <id>
     - term: ekte version
-    - definition: 0.36.0
+    - definition: 0.37.0
     - term: axe-core version
     - definition: 4.13.0
     - term: Tests
-    - definition: 1337 run, 1337 passed, 0 failed, 1 skipped
+    - definition: 1541 run, 1541 passed, 0 failed, 1 skipped
     - term: Languages
     - definition: English, Deutsch, Español, Français, Italiano, Norsk, Português, 中文
     - term: Themes
@@ -65,6 +65,7 @@
       - code: /
       - code: /history
       - code: /watches
+      - code: /jobs
       - code: /kb
       - code: /analytics
       - code: /accessibility
@@ -137,9 +138,9 @@
               - group:
                 - button "Non-text Content" [expanded]
                 - paragraph: "How it is tested: Images, icons, SVGs and controls have a text alternative. Whether each alternative is meaningful is judged by a person."
-                - paragraph: "Automated tests: 34 run, 34 passed, 0 failed, 176 skipped"
+                - paragraph: "Automated tests: 34 run, 34 passed, 0 failed, 210 skipped"
                 - group:
-                  - button "Show 4 tests" [expanded]
+                  - 'button "Show 4 tests : 9.1.1.1 Non-text Content" [expanded]'
                   - list:
                     - listitem:
                       - code: test_audit_surface_states

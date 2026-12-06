@@ -179,7 +179,7 @@ fin de la prévision. L'ajustement repart après une marque de version d'ekte ou
 de profil de la base de connaissances et après un saut dans les données (un
 changement de backend ou de modèle, par exemple), car les valeurs antérieures
 ne sont pas comparables. Pas de prévision pour une série de moins de 6
-intervalles d'au moins 3 exécutions depuis (plus d'exécutions — un moniteur —
+intervalles d'au moins 3 exécutions depuis (plus d'exécutions — une surveillance —
 ou une autre taille d'intervalle aident), ni pour les taux agrégés comme le
 taux de succès, qui n'ont pas de bande p25–p75. Le tableau de données ajoute
 les intervalles prévus en lignes marquées « Prévision (estimation) ». Une
@@ -215,13 +215,13 @@ demande toutes les 10 secondes si quelque chose a changé (un onglet masqué ne
 demande rien). **Analyses** se met alors à jour sur place, discrètement ;
 l’**Historique** garde sa liste et affiche « 1 nouvelle exécution » (ou « N
 nouvelles exécutions ») avec **Afficher**, ou « L’historique a changé » avec
-**Actualiser** ; **Surveillances** suit en direct la progression d’un moniteur
+**Actualiser** ; **Surveillances** suit en direct la progression d’une surveillance
 en cours. Les pages se lient entre elles avec les filtres déjà remplis :
-**Ouvrir dans Analyses** sur chaque groupe de l’Historique et chaque moniteur,
-**Ouvrir dans l’historique** et **Depuis l’exécution #n** sur un moniteur
+**Ouvrir dans Analyses** sur chaque groupe de l’Historique et chaque surveillance,
+**Ouvrir dans l’historique** et **Depuis l’exécution #n** sur une surveillance
 (tous deux ouvrent exactement cette exécution, même si elle est plus ancienne
-que la période affichée par l’Historique), **Moniteurs de ce relais et de ce
-modèle** sur un groupe de l’Historique, et **Moniteurs pour ces filtres** dans
+que la période affichée par l’Historique), **Surveillances de ce relais et de ce
+modèle** sur un groupe de l’Historique, et **Surveillances pour ces filtres** dans
 le panneau des filtres d’Analyses.
 
 **Taux de succès, d’erreur, de 429 et de requêtes perturbées.** Chaque requête qu’ekte envoie au relais pendant une exécution a exactement un résultat : un succès, une erreur du relais (délai dépassé en attendant le relais, réponse 5xx ou 4xx, ou autre réponse défectueuse), une limitation de débit (HTTP 429) ou un échec qui n’a jamais atteint le relais (le réseau entre vous et le relais, ou ekte lui-même). Les tentatives répétées comptent une fois. Le relais n’est jugé que sur les requêtes qui l’ont atteint : le **taux de succès**, le **taux d’erreur** et le **taux de 429** sont les succès, les erreurs du relais et les limitations divisés par ces requêtes, et totalisent toujours 100 %. La **part perturbée** est la part de toutes les requêtes qui ont échoué avant le relais : elle dit à quel point on peut se fier à l’exécution elle-même, pas si le relais est bon ; si elle est élevée, relancez l’audit. Sur plusieurs exécutions, les taux sont cumulés (toutes les requêtes ensemble), si bien qu’une mauvaise exécution parmi de nombreuses bonnes reste visible (neuf exécutions à 0 % et une à 40 % donnent environ 4 %, pas 0 %) ; scores, latences, vitesses et ratios de facturation sont la médiane des exécutions. Historique, Analyses et le rapport affichent les mêmes chiffres pour les mêmes exécutions, et une seule exécution affiche exactement les valeurs de son rapport. Le contrôle de fiabilité du rapport a son propre taux (« Taux de succès du contrôle de fiabilité »), qui ne sert qu’au score.

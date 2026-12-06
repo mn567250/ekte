@@ -20,6 +20,35 @@ ekte has three eras:
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-06
+
+ekte now verifies reasoning models instead of only excusing them. Three
+detectors check that the effort parameter reaches the model, that a reasoning
+model really reasons and that higher effort adds reasoning (#339); they run
+for the 47 knowledge-base profiles with a new `reasoning_control` block. A
+review of local reasoning models (#401) fixed the checks that misread a local
+runtime's limits as relay tampering, and a knowledge-recency probe derived
+from each profile's cutoff replaces the date-pinned cutoff fingerprints
+(#362). The web UI gets a Jobs page for everything that is running (#327) and
+one table component for every table (#320). No on-disk format changes.
+
+**Upgrading.**
+
+- No migration: `history.db`, the report, evidence and webhook schemas are
+  unchanged from 0.36.0.
+- Verdicts can change for reasoning models with a `reasoning_control` profile
+  (new checks in `standard` and up), for profiles with a cutoff month (the
+  recency probe), and for ids that now resolve to a profile (Inkling-2-Mini,
+  Cohere Embed 5 and v3). The short claims `coh` … `cohere` no longer pick
+  `command-a-03-2025`. `ekte check --fail-under` / `--fail-on-risk`, monitor
+  thresholds and alerts can trigger where 0.36.0 passed.
+- Every packaged reasoning profile has a new `profile_hash`, so Monitors and
+  Analytics start a new group for them.
+- Re-scoring a run recorded before this release leaves the new checks
+  inconclusive and keeps every other result.
+- The Audit and Monitors pages lost their "Running" tabs and the Audit page
+  its stepper: running and queued work is on the new Jobs page (`/jobs`).
+
 ### Added
 
 - **`reasoning_effort.none_disables`: effort `none` must switch reasoning off
@@ -340,6 +369,17 @@ ekte has three eras:
   named region and a focused heading per view.
 
 ### Fixed
+
+- **Accessibility: findings of the 0.37.0 LLM review of the texts.** On the
+  Accessibility page, each step's "Show N tests" button now names its step for
+  screen readers ("Show 4 tests: 9.1.1.1 Non-text Content"; the visible label
+  is unchanged), so the buttons of different steps are told apart (9.2.4.6).
+  German and French now call a monitor "Überwachung" and "surveillance"
+  everywhere, as their navigation and Monitors page already did; "Monitor" and
+  "moniteur" were left in the Jobs page's badge and **Open monitor** button, the
+  monitor-filter links and counts, the run-window and forecast hints, the
+  knowledge-base pin note and the user guide. Norwegian's run-window hint
+  says "overvåking" like the rest of its page.
 
 - **`capability.max_output` no longer warns when the model chooses to stop**
   ([#399](https://github.com/mn567250/ekte/issues/399)). A model that counted

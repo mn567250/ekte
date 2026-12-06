@@ -6,23 +6,23 @@ Diese Endpunkte liefern Vektoren, Rangfolgen, Bilder oder Audio statt Chat, dahe
 prüft ekte sie mit fokussierten Tests statt mit den Chat-Prompts. Jeder gibt ein
 Urteil aus und unterstützt `--json` und `--fail-on-risk`.
 
-## Endpunkttyp (Surface), Embedding- und Rerank-Monitore
+## Endpunkttyp (Surface), Embedding- und Rerank-Überwachung
 
-Jede Prüfung, jede Verlaufszeile und jeder Monitor hat einen **Endpunkttyp**
+Jede Prüfung, jede Verlaufszeile und jede Überwachung hat einen **Endpunkttyp**
 (`surface`): `chat` (Standard), `embedding` oder `rerank`. Er ist unabhängig von
 der Suite. Embedding- und Rerank-Prüfungen laufen über denselben Runner, dieselbe
-Bewertung (0–100, A–F), denselben Verlauf, dieselbe Analyse und dieselben Monitore
+Bewertung (0–100, A–F), denselben Verlauf, dieselbe Analyse und dieselben Überwachungen
 wie Chat-Prüfungen; nur die Detektoren unterscheiden sich. Verlauf und Analyse
 filtern nach Endpunkttyp, und die Analyse zeigt nur die Kennzahlen, die zutreffen.
 
 Um einen Embeddings- oder Rerank-Endpunkt zu überwachen, prüfen Sie ihn auf der
 Seite **Prüfung** (Endpunkttyp **Embeddings** oder **Reranking** wählen) und wählen **Überwachen**, oder **Als Überwachung einplanen** in
-seiner Verlaufszeile. Der Monitor wiederholt die Prüfung nach Zeitplan, mit
+seiner Verlaufszeile. Die Überwachung wiederholt die Prüfung nach Zeitplan, mit
 derselben Fixierung der Wissensbasis, derselben Alarmschwelle und denselben
-Regressionsalarmen wie ein Chat-Monitor, und prüft die **Drift** gegenüber
-seinem vorigen Lauf (die Vektoren eines Embedding-Tests, Rangfolge und Scores
-eines Rerank-Tests). Die angegebene Dimension eines Embedding-Monitors lässt sich
-auf seiner Karte ändern (leer oder 0: aus der Wissensbasis). Die
+Regressionsalarmen wie eine Chat-Überwachung, und prüft die **Drift** gegenüber
+ihrem vorigen Lauf (die Vektoren eines Embedding-Tests, Rangfolge und Scores
+eines Rerank-Tests). Die angegebene Dimension einer Embedding-Überwachung lässt sich
+auf ihrer Karte ändern (leer oder 0: aus der Wissensbasis). Die
 Geschwindigkeitsmessungen (Embeddings: Latenz, Kaltstart, Eingaben/s,
 Batch-Skalierung; Rerank: Latenz, Kaltstart, Dokumente/s, 4 gegen 32 Dokumente)
 laufen nur in den Suiten deep, full oder custom oder in standard mit Referenz.

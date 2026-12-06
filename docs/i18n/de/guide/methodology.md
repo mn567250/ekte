@@ -1513,7 +1513,7 @@ Bewertung 0–100 und Note A–F, mit eigenen Gewichten (`SURFACE_WEIGHTS` in `e
 normierten Vektors einer festen Eingabe. Der nächste Lauf desselben Ziels und
 angegebenen Modells (`ekte embed`, eine Embedding-Prüfung, die auf der Seite
 Prüfung der Weboberfläche über die Auswahl des Endpunkttyps startet, oder ein
-Embedding-Monitor)
+Embedding-Überwachung)
 vergleicht seinen Vektor mit dieser Stichprobe: Kosinus **≥ 0,995** ist stabil
 (PASS), **0,95 bis 0,995** hat sich verschoben (WARN, MITTEL: eine neue
 Bereitstellung oder Quantisierung), unter **0,95** oder eine andere Länge bedeutet,
@@ -1791,7 +1791,7 @@ Ergebnis unabhängig nachprüfen lässt. Nadeln, Canaries und Cache-Präfixe wer
 der einmal pro Lauf gezogen wird (`run_nonce` im Bericht und in der
 Evidence-Datei), sodass keine zwei Läufe dieselben Prüfungen senden: Ein Relay,
 das Tests erkennt, kann sie nicht aus einer Tabelle beantworten, und ein
-Antwort-Cache kann einem Monitor nicht die Antworten eines früheren Laufs
+Antwort-Cache kann einer Überwachung nicht die Antworten eines früheren Laufs
 wiederholen. Ein Lauf bleibt in sich stimmig, eine Neubewertung verwendet den
 aufgezeichneten Wert wieder, und `EKTE_RUN_NONCE` legt ihn fest. Prompts, deren
 Wortlaut die Messung ist (Fingerabdrücke, der Abrechnungsabsatz, die Prüfungen

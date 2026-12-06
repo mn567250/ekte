@@ -353,12 +353,16 @@
   var AUTO_RANK = { "auto": 0, "partial": 1, "manual": 2, "n/a": 3 };
   var STATUS_RANK = { "fail": 0, "manual review pending": 1, "not tested": 2, "pass": 3, "n/a": 4 };
   function rank(map, k) { return k in map ? map[k] : 99; }
-  // a step's test names (issue 319): a nested Disclosure, closed by default
+  // a step's test names (issue 319): a nested Disclosure, closed by default.
+  // The accessible name ends with the step ("Show 4 tests: 9.1.1.1 Non-text
+  // Content", screen readers only), so the buttons of different steps are
+  // told apart in a list of buttons; the visible label comes first (2.5.3).
   function testNames(s, names) {
     var id = "steps-" + String(s.step).replace(/[^\w-]/g, "_") + "-tests";
     return EkteDisclosure.html({
       id: id, cls: "tnames-b", bodyCls: "tnames-body", open: EkteTable.isOpen("steps", id),
-      label: esc(names.length === 1 ? T("显示 1 个测试", "Show 1 test") : Tf("显示 {n} 个测试", "Show {n} tests", { n: num(names.length) })),
+      label: esc(names.length === 1 ? T("显示 1 个测试", "Show 1 test") : Tf("显示 {n} 个测试", "Show {n} tests", { n: num(names.length) })) +
+        '<span class="sr-only">' + (L.get() === "zh" ? "：" : ": ") + esc(s.step) + " " + cat(s.title) + "</span>",
       body: '<ul class="tnames" lang="en">' + names.map(function (n) { return "<li><code>" + n.split(/(?<=_)/).map(function (part) { return '<span class="tnp">' + esc(part) + "</span>"; }).join("") + "</code></li>"; }).join("") + "</ul>",
     });
   }

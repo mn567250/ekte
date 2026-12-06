@@ -51,11 +51,11 @@
     - definition:
       - code: <id>
     - term: Versione di ekte
-    - definition: 0.36.0
+    - definition: 0.37.0
     - term: Versione di axe-core
     - definition: 4.13.0
     - term: Test
-    - definition: 1337 eseguiti, 1337 superati, 0 falliti, 1 saltati
+    - definition: 1541 eseguiti, 1541 superati, 0 falliti, 1 saltati
     - term: Lingue
     - definition: English, Deutsch, Español, Français, Italiano, Norsk, Português, 中文
     - term: Temi
@@ -65,6 +65,7 @@
       - code: /
       - code: /history
       - code: /watches
+      - code: /jobs
       - code: /kb
       - code: /analytics
       - code: /accessibility
@@ -137,9 +138,9 @@
               - group:
                 - button "Contenuti non testuali" [expanded]
                 - paragraph: "Come viene verificato: Immagini, icone, SVG e controlli hanno un'alternativa testuale. Se ogni alternativa è significativa lo giudica una persona."
-                - paragraph: "Test automatici: 34 eseguiti, 34 superati, 0 falliti, 176 saltati"
+                - paragraph: "Test automatici: 34 eseguiti, 34 superati, 0 falliti, 210 saltati"
                 - group:
-                  - button "Mostra 4 test" [expanded]
+                  - 'button "Mostra 4 test : 9.1.1.1 Contenuti non testuali" [expanded]'
                   - list:
                     - listitem:
                       - code: test_audit_surface_states
