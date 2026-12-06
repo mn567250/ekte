@@ -13,6 +13,15 @@
   `watches.db`; der Hauptschlüssel, der sie entschlüsselt, wird nie im
   Datenverzeichnis gespeichert (Sie bewahren ihn auf, siehe [Überwachung](monitoring.md)), sodass eine Kopie des Verzeichnisses keinen API-Schlüssel preisgibt.
   Zugriff auf das Verzeichnis haben trotzdem nur Sie.
+- **Schwärzung.** Alles, was ekte von einem Lauf speichert (Berichte, Verlauf,
+  Beweisdateien), läuft zuerst durch denselben Filter. Er entfernt Ihre
+  API-Schlüssel, andere schlüsselartige Zeichenketten (`sk-…`, `AIza…`,
+  `Bearer …`) und die sensiblen Header und kürzt Pfade im Home-Verzeichnis, die
+  einen Benutzer nennen (`/Users/<name>/`, `/home/<name>/`,
+  `C:\Users\<name>\`, auch JSON-maskiert), zu `~/`, sodass ein Upstream-Fehler
+  mit dem Traceback eines lokalen Servers Ihren Benutzernamen nicht preisgibt.
+  Das gilt gleichermaßen für Fehlermeldungen, rohe Fehler-Bodies sowie in der
+  Beweisdatei für Anfrage- und Antwort-Bodies und Fehler.
 - **Datenverzeichnis.** `~/.ekte` (oder `EKTE_DATA_DIR`), angelegt mit `0700`
   und Dateien mit `0600`: `history.db` (Prüfverlauf), `watches.db`
   (Überwachungen samt verschlüsselter Schlüssel) und `kb.db` (Ihre
@@ -30,7 +39,9 @@
   Datenverzeichnis, sodass sich jeder Befund mit genau dem abgleichen lässt, was
   gesendet und empfangen wurde. Ihre API-Schlüssel, die Werte von `--header`,
   `Authorization`, Cookies und die anderen sensiblen Header werden vor dem
-  Schreiben entfernt; Prompts und Antworten bleiben, wie sie waren. Wer einen
+  Schreiben entfernt; Prompts und Antworten bleiben, wie sie waren,
+  nur API-Schlüssel und die Benutzernamen in Home-Verzeichnis-Pfaden werden
+  entfernt (siehe Schwärzung oben). Wer einen
   Lauf löscht, löscht seine Datei. Abschalten lässt es sich pro Lauf (die
   Einstellung **Rohe Anfragen/Antworten** im Prüfformular oder
   `"evidence": false` in `POST /api/v1/jobs`), pro Überwachung oder für den

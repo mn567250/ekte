@@ -184,6 +184,33 @@ def test_a_failed_call_keeps_its_error(tmp_path, monkeypatch):
     assert "ConnectError" in lines[0]["error"]
 
 
+def test_home_paths_reach_neither_the_report_nor_the_file(tmp_path, monkeypatch):
+    # #395: an upstream traceback naming the operator's home directory, in an
+    # error body (all three shapes) and in a transport exception.
+    trace = (
+        'File "/Users/alice/.lmstudio/engine.py", line 1; '
+        'File "/home/bob/venv/x.py", line 2; File "C:\\Users\\carol\\AppData\\y.py", line 3'
+    )
+    calls = {"n": 0}
+
+    def fail(request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        if calls["n"] % 2:
+            raise httpx.ConnectError(f"cannot open /home/dave/.sock ({trace})", request=request)
+        return httpx.Response(500, json={"error": {"message": trace, "type": "server_error"}})
+
+    _patch_clients(monkeypatch, httpx.MockTransport(fail))
+    path = tmp_path / "e.jsonl.zst"
+    report = _audit(path, suite="smoke")
+    stored = report.model_dump_json() + _plain(path)
+    for name in ("alice", "bob", "carol", "dave"):
+        assert name not in stored, name
+    errors = [x["error"] or "" for x in evidence.exchanges(path)]
+    assert any("~/.sock" in e for e in errors)
+    bodies = [x["response"]["body"]["text"] for x in evidence.exchanges(path) if x["response"]]
+    assert bodies and all("~/.lmstudio/engine.py" in b for b in bodies)
+
+
 def test_no_evidence_means_no_file_and_no_capture(tmp_path, monkeypatch):
     _patch_clients(monkeypatch, _chunked(MockServer()))
     report = _audit(None, suite="smoke")
