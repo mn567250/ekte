@@ -41,3 +41,8 @@ The cookbook preset table (https://tinker-docs.thinkingmachines.ai/cookbook/inkl
 - Only Inkling-2-Mini was added. The pricing page also lists Inkling 2 Small, Inkling (retiring 2026-12-14) and Inkling-Small; the same chat-completions sentence covers their efforts, but their model cards were not read.
 - `ekte kb-import --check <file>` on a packaged file warns "replaces …/… from packaged" — harmless.
 
+
+### Orchestrator notes after #391
+- Decision: keep `max` in the Inkling effort list (documented alias of `xhigh`, both 0.99). Local runtimes may reject it: #392/#393 must handle that gracefully.
+- #398 consequence: for Inkling, `none` is documented NOT to hard-disable reasoning. A "`none` disables reasoning" check must be opt-in per profile (e.g. a KB field in `reasoning_control`, default unknown/not asserted), never assumed for every model.
+- CI on PRs into the integration branch only runs a few checks (dist-contents, translations, dependency audit); the full test suite must be run locally.
