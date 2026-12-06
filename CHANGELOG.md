@@ -317,6 +317,23 @@ ekte has three eras:
 
 ### Fixed
 
+- **The performance probe measures reasoning models that spend the budget on
+  thinking** ([#394](https://github.com/mn567250/ekte/issues/394)). With a
+  128-token budget a reasoning model can stream nothing but reasoning, which
+  left `performance.ttft_consistency` and `performance.throughput_consistency`
+  with no usable sample. When the target streams its reasoning, both are now
+  timed from the first token of either kind (reasoning or content) and the
+  decode rate counts the reasoning tokens; the findings are titled "(reasoning
+  included)", carry `basis: first_token_any_kind`, and the summary names the
+  values as such. When the reasoning is hidden and no visible token arrived,
+  both checks report `not_assessed` (Info, not counted) naming the
+  `--performance-max-tokens` budget. `performance.reasoning` no longer claims
+  TTFT is the time to a visible token when none arrived: new outcomes
+  `streamed_reasoning` and `budget_spent`. The budget is not raised and no
+  request is added; the per-request `ttft_ms` and `decode_tps_*` in
+  `performance.requests` (and the `ekte perf` charts and analytics) stay
+  content-only, so stored runs compare as before.
+
 - **A local runtime refusing a documented effort level no longer caps the run**
   ([#393](https://github.com/mn567250/ekte/issues/393)). Without a baseline,
   `reasoning_support.level` now reports a level the knowledge base lists that a

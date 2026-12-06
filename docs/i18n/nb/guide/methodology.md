@@ -1329,6 +1329,8 @@ sier hva som må endres: rette feilene, få reléet til å strømme (eller bruke
 (`--performance-requests`). Testsettet standard sender bare 5 probeforespørsler
 per endepunkt, så jevnheten vurderes i testsettene deep, full og custom.
 
+**Resonneringsmodeller.** En resonneringsmodell kan bruke hele utdatabudsjettet på å tenke, slik at ingen synlige tokens kommer. Når reléet strømmer resonneringen (`reasoning_content`, thinking-blokker, resonneringshendelser fra Responses), er TTFT tiden til første token av begge slag, og dekodingshastigheten teller resonneringstokens (de rapporterte utdatatokens, som inkluderer dem); disse funnene har «(resonnering inkludert)» i tittelen, og `performance.reasoning` sier det. Forespørselspostene beholder TTFT og dekoding bare for innhold, så lagrede kjøringer og diagrammene deres sammenlignes som før. Når resonneringen er skjult og ingen forespørsel fikk et synlig token, vurderes ikke TTFT og dekoding, og funnet nevner budsjettet som må økes (`--performance-max-tokens`). ekte øker aldri budsjettet selv: det er en del av målingen.
+
 | Kontroll | Utfall | Status | Effekt |
 |---|---|---|---|
 | `performance.summary` | Forsinkelse, TTFT og gjennomstrømning ble målt. | Info | Telles ikke |
@@ -1343,11 +1345,13 @@ per endepunkt, så jevnheten vurderes i testsettene deep, full og custom.
 |  | Tiden til første token varierer merkbart (haleforhold høyst 2,5). | Advarsel · Lav | 65 poeng |
 |  | Tiden til første token er ujevn (haleforhold over 2,5). | Ikke bestått · Lav | 40 poeng |
 |  | For få prøver til å vurdere hvor jevn tiden til første token er. | Info | Telles ikke |
+|  | Ikke vurdert: utdatabudsjettet gikk til skjult resonnering før noe synlig token. | Info | Telles ikke |
 | `performance.throughput_consistency` | Gjennomstrømningen er jevn (haleforhold høyst 1,3). | Bestått | 100 poeng |
 |  | Gjennomstrømningen er stabil (haleforhold høyst 1,75). | Bestått | 85 poeng |
 |  | Gjennomstrømningen varierer merkbart (haleforhold høyst 2,5). | Advarsel · Lav | 65 poeng |
 |  | Gjennomstrømningen er ujevn (haleforhold over 2,5). | Ikke bestått · Lav | 40 poeng |
 |  | For få prøver til å vurdere hvor jevn gjennomstrømningen er. | Info | Telles ikke |
+|  | Ikke vurdert: utdatabudsjettet gikk til skjult resonnering før noe synlig token. | Info | Telles ikke |
 | `performance.errors` | Høyst 2 % av probeforespørslene mislyktes. | Bestått | 100 poeng |
 |  | Opptil 10 % av probeforespørslene mislyktes eller fikk tidsavbrudd. | Advarsel · Lav | 80 poeng |
 |  | Mange probeforespørsler mislyktes eller fikk tidsavbrudd. | Ikke bestått · Lav | 50 poeng |
@@ -1360,6 +1364,8 @@ per endepunkt, så jevnheten vurderes i testsettene deep, full og custom.
 |  | Tregere enn referansen (f.eks. lokal eller mindre maskinvare); ikke en feil. | Info | Telles ikke |
 |  | Mye raskere enn referansen (forenlig med en mindre modell). | Advarsel · Lav | 60 poeng |
 | `performance.reasoning` | Modellen bruker skjulte resonneringstokens; TTFT inkluderer tenking. | Info | Telles ikke |
+|  | Modellen strømmer resonneringen sin; TTFT og dekoding teller resonneringstokens. | Info | Telles ikke |
+|  | Utdatabudsjettet gikk til skjult resonnering; TTFT og dekoding ble ikke målt. | Info | Telles ikke |
 | `performance.relay_overhead` | Forsinkelse sammenlignet med den pålitelige referansen (til informasjon). | Info | Telles ikke |
 | `performance.skipped` | Ytelsesproben var slått av. | Info | Telles ikke |
 

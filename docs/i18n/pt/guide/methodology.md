@@ -1376,6 +1376,8 @@ pedidos (`--performance-requests`). A suite standard envia apenas 5 pedidos da
 sonda por endpoint, por isso a constância é avaliada nas suites deep, full e
 custom.
 
+**Modelos de raciocínio.** Um modelo de raciocínio pode gastar todo o orçamento de saída a pensar, de modo que não chega nenhum token visível. Quando o relay transmite o raciocínio (`reasoning_content`, blocos de thinking, eventos de raciocínio da Responses), o TTFT é o tempo até ao primeiro token de qualquer tipo e a velocidade de descodificação conta os tokens de raciocínio (os tokens de saída reportados, que os incluem); esses resultados têm «(raciocínio incluído)» no título e `performance.reasoning` di-lo. Os registos de pedidos guardam TTFT e descodificação apenas do conteúdo, por isso as execuções guardadas e os seus gráficos comparam-se como antes. Quando o raciocínio está oculto e nenhum pedido recebeu um token visível, o TTFT e a descodificação não são avaliados e o resultado indica o orçamento a aumentar (`--performance-max-tokens`). O ekte nunca aumenta o orçamento por iniciativa própria: faz parte da medição.
+
 | Verificação | Resultado | Estado | Efeito |
 |---|---|---|---|
 | `performance.summary` | Latência, TTFT e débito foram medidos. | Info | Não contabilizado |
@@ -1390,11 +1392,13 @@ custom.
 |  | O tempo até ao primeiro token varia visivelmente (razão de cauda no máximo 2,5). | Aviso · Baixa | 65 pts |
 |  | O tempo até ao primeiro token é errático (razão de cauda acima de 2,5). | Falha · Baixa | 40 pts |
 |  | Poucas amostras para avaliar a constância do tempo até ao primeiro token. | Info | Não contabilizado |
+|  | Não avaliado: o orçamento de saída foi gasto em raciocínio oculto antes de qualquer token visível. | Info | Não contabilizado |
 | `performance.throughput_consistency` | O débito é constante (razão de cauda no máximo 1,3). | Aprovado | 100 pts |
 |  | O débito é estável (razão de cauda no máximo 1,75). | Aprovado | 85 pts |
 |  | O débito varia visivelmente (razão de cauda no máximo 2,5). | Aviso · Baixa | 65 pts |
 |  | O débito é errático (razão de cauda acima de 2,5). | Falha · Baixa | 40 pts |
 |  | Poucas amostras para avaliar a constância do débito. | Info | Não contabilizado |
+|  | Não avaliado: o orçamento de saída foi gasto em raciocínio oculto antes de qualquer token visível. | Info | Não contabilizado |
 | `performance.errors` | No máximo 2% dos pedidos da sonda falharam. | Aprovado | 100 pts |
 |  | Até 10% dos pedidos da sonda falharam ou esgotaram o tempo. | Aviso · Baixa | 80 pts |
 |  | Muitos pedidos da sonda falharam ou esgotaram o tempo. | Falha · Baixa | 50 pts |
@@ -1407,6 +1411,8 @@ custom.
 |  | Mais lento do que a referência (p. ex. local ou hardware mais pequeno); não é uma falha. | Info | Não contabilizado |
 |  | Muito mais rápido do que a referência (compatível com um modelo mais pequeno). | Aviso · Baixa | 60 pts |
 | `performance.reasoning` | O modelo gasta tokens de raciocínio ocultos; o TTFT inclui o raciocínio. | Info | Não contabilizado |
+|  | O modelo transmite o seu raciocínio; o TTFT e a descodificação contam os tokens de raciocínio. | Info | Não contabilizado |
+|  | O orçamento de saída foi gasto em raciocínio oculto; o TTFT e a descodificação não foram medidos. | Info | Não contabilizado |
 | `performance.relay_overhead` | Latência comparada com a referência de confiança (apenas informativo). | Info | Não contabilizado |
 | `performance.skipped` | A sonda de desempenho estava desativada. | Info | Não contabilizado |
 

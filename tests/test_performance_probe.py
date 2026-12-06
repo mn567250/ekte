@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 
 import httpx
@@ -377,3 +378,92 @@ def test_comparison_direction():
     assert tps.target_better is False
     even = PerformanceComparison(metric="latency_p50", unit="ms", target=1005, baseline=1000, delta=5)
     assert even.target_better is None
+
+
+# -- reasoning models (#394) ------------------------------------------------ #
+class ReasoningOnlyServer(MockServer):
+    """A reasoning model that spends the whole output budget on thinking: every
+    stream carries reasoning deltas only (``streamed``) or nothing visible at all
+    (hidden reasoning), ends on ``length`` and reports the budget as reasoning
+    tokens, like a local LM Studio server with a 128-token probe budget."""
+
+    streamed: bool = True
+
+    async def _reasoning_stream(self, budget: int):
+        def event(delta: dict, finish: str | None = None) -> bytes:
+            ev = {"id": "c", "object": "chat.completion.chunk", "model": DEFAULT_MODEL,
+                  "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
+            return f"data: {json.dumps(ev)}\n\n".encode()
+
+        yield event({"role": "assistant"})
+        for i in range(8):
+            await asyncio.sleep(0.002)
+            if self.streamed:
+                yield event({"reasoning_content": f"thinking step {i} about the topic "})
+        yield event({}, finish="length")
+        usage = {"prompt_tokens": 40, "completion_tokens": budget, "total_tokens": 40 + budget,
+                 "completion_tokens_details": {"reasoning_tokens": budget}}
+        yield f"data: {json.dumps({'id': 'c', 'choices': [], 'usage': usage})}\n\n".encode()
+        yield b"data: [DONE]\n\n"
+
+    async def _routed(self, request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/chat/completions"):
+            body = json.loads(request.content)
+            if body.get("stream"):
+                budget = body.get("max_tokens") or body.get("max_completion_tokens")
+                return httpx.Response(
+                    200, content=self._reasoning_stream(budget),
+                    headers={"content-type": "text/event-stream"},
+                )
+        return self.handler(request)
+
+    @property
+    def transport(self) -> httpx.MockTransport:
+        return httpx.MockTransport(self._routed)
+
+
+async def test_reasoning_only_stream_times_the_first_token_of_either_kind(knowledge_base):
+    # Every stream is reasoning deltas only: no visible token. TTFT and decode
+    # are timed from the first token of either kind, labelled as such.
+    result, _ = await _run_probe(ReasoningOnlyServer(), n=12, knowledge_base=knowledge_base)
+    by_id = {f.id: f for f in result.findings}
+    ttft = by_id["performance.ttft_consistency"]
+    tps = by_id["performance.throughput_consistency"]
+    for f in (ttft, tps):
+        assert f.outcome != "few_samples" and f.evidence["samples"] == 12
+        assert f.evidence["basis"] == "first_token_any_kind"
+        assert f.evidence["reasoning_streamed"] == 12
+    assert ttft.title == "First token consistency (reasoning included)"
+    assert tps.title == "Decode throughput consistency (reasoning included)"
+    assert tps.evidence["p50"] > 0  # 127 tokens after the first, over the stream
+    summary = by_id["performance.summary"]
+    assert "first token (reasoning included)" in summary.summary
+    assert summary.evidence["first_token_p50_ms"] and summary.evidence["decode_tps_any_p50"]
+    assert summary.evidence["ttft_p50_ms"] is None  # the stored TTFT stays content-only
+    reasoning = by_id["performance.reasoning"]
+    assert reasoning.outcome == "streamed_reasoning"
+    assert "first visible token" not in reasoning.summary
+    assert reasoning.evidence["reasoning_streamed"] == 12
+
+
+async def test_hidden_reasoning_that_spends_the_budget_is_not_assessed(knowledge_base):
+    # Nothing visible and no reasoning deltas: TTFT and decode cannot be timed,
+    # and the findings say the budget went to reasoning.
+    server = ReasoningOnlyServer()
+    server.streamed = False
+    result, _ = await _run_probe(server, n=12, knowledge_base=knowledge_base)
+    by_id = {f.id: f for f in result.findings}
+    for check in ("ttft_consistency", "throughput_consistency"):
+        f = by_id[f"performance.{check}"]
+        assert f.outcome == "not_assessed"
+        assert f.evidence["reason"] == "reasoning_budget" and f.evidence["max_tokens"] == 128
+        assert "128-token output budget" in f.summary
+        assert "--performance-max-tokens" in f.recommendation
+    assert by_id["performance.latency_consistency"].outcome != "not_assessed"
+    summary = by_id["performance.summary"]
+    assert "TTFT and decode not measured" in summary.summary
+    assert summary.evidence["not_measured"] == "reasoning_budget"
+    reasoning = by_id["performance.reasoning"]
+    assert reasoning.outcome == "budget_spent"
+    assert "first visible token" not in reasoning.summary
+    assert reasoning.evidence["reasoning_tokens"] > 0

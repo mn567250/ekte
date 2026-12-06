@@ -1411,6 +1411,8 @@ oder mehr Anfragen senden (`--performance-requests`). Die Standard-Suite sendet
 nur 5 Messanfragen pro Endpunkt, daher wird die Gleichmäßigkeit in den Suiten
 deep, full und custom beurteilt.
 
+**Reasoning-Modelle.** Ein Reasoning-Modell kann das ganze Ausgabebudget mit Nachdenken verbrauchen, sodass kein sichtbares Token ankommt. Streamt das Relay das Reasoning (`reasoning_content`, Thinking-Blöcke, Reasoning-Events der Responses-API), ist die TTFT die Zeit bis zum ersten Token beliebiger Art, und das Decode-Tempo zählt die Reasoning-Tokens mit (die gemeldeten Ausgabetokens, die sie enthalten); diese Befunde tragen „(inkl. Reasoning)“ im Titel, und `performance.reasoning` sagt es. Die Request-Records behalten TTFT- und Decode-Werte nur für Inhalt, sodass gespeicherte Läufe und ihre Diagramme vergleichbar bleiben. Ist das Reasoning verdeckt und bekam keine Anfrage ein sichtbares Token, werden TTFT und Decode nicht bewertet, und der Befund nennt das zu erhöhende Budget (`--performance-max-tokens`). ekte erhöht das Budget nie selbst: Es ist Teil der Messung.
+
 | Prüfung | Ergebnis | Status | Wirkung |
 |---|---|---|---|
 | `performance.summary` | Latenz, TTFT und Durchsatz wurden gemessen. | Info | Nicht gewertet |
@@ -1425,11 +1427,13 @@ deep, full und custom beurteilt.
 |  | Die Zeit bis zum ersten Token schwankt merklich (Tail-Verhältnis höchstens 2,5). | Warnung · Niedrig | 65 Pkt. |
 |  | Die Zeit bis zum ersten Token ist sprunghaft (Tail-Verhältnis über 2,5). | Fehlgeschlagen · Niedrig | 40 Pkt. |
 |  | Zu wenige Messwerte, um die Gleichmäßigkeit der Zeit bis zum ersten Token zu beurteilen. | Info | Nicht gewertet |
+|  | Nicht bewertet: Das Ausgabebudget ging vor dem ersten sichtbaren Token an verstecktes Reasoning. | Info | Nicht gewertet |
 | `performance.throughput_consistency` | Der Durchsatz ist gleichmäßig (Tail-Verhältnis höchstens 1,3). | Bestanden | 100 Pkt. |
 |  | Der Durchsatz ist stabil (Tail-Verhältnis höchstens 1,75). | Bestanden | 85 Pkt. |
 |  | Der Durchsatz schwankt merklich (Tail-Verhältnis höchstens 2,5). | Warnung · Niedrig | 65 Pkt. |
 |  | Der Durchsatz ist sprunghaft (Tail-Verhältnis über 2,5). | Fehlgeschlagen · Niedrig | 40 Pkt. |
 |  | Zu wenige Messwerte, um die Gleichmäßigkeit des Durchsatzes zu beurteilen. | Info | Nicht gewertet |
+|  | Nicht bewertet: Das Ausgabebudget ging vor dem ersten sichtbaren Token an verstecktes Reasoning. | Info | Nicht gewertet |
 | `performance.errors` | Höchstens 2 % der Messanfragen schlugen fehl. | Bestanden | 100 Pkt. |
 |  | Bis zu 10 % der Messanfragen schlugen fehl oder liefen in eine Zeitüberschreitung. | Warnung · Niedrig | 80 Pkt. |
 |  | Viele Messanfragen schlugen fehl oder liefen in eine Zeitüberschreitung. | Fehlgeschlagen · Niedrig | 50 Pkt. |
@@ -1442,6 +1446,8 @@ deep, full und custom beurteilt.
 |  | Langsamer als die Referenz (z. B. lokal oder kleinere Hardware); kein Fehler. | Info | Nicht gewertet |
 |  | Viel schneller als die Referenz (passt zu einem kleineren Modell). | Warnung · Niedrig | 60 Pkt. |
 | `performance.reasoning` | Das Modell verbraucht versteckte Reasoning-Tokens; die TTFT enthält das Nachdenken. | Info | Nicht gewertet |
+|  | Das Modell streamt sein Reasoning; TTFT und Decode zählen Reasoning-Tokens mit. | Info | Nicht gewertet |
+|  | Das Ausgabebudget ging an verstecktes Reasoning; TTFT und Decode wurden nicht gemessen. | Info | Nicht gewertet |
 | `performance.relay_overhead` | Latenz mit der vertrauenswürdigen Referenz verglichen (nur zur Information). | Info | Nicht gewertet |
 | `performance.skipped` | Die Performance-Probe war deaktiviert. | Info | Nicht gewertet |
 

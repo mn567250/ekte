@@ -1393,6 +1393,8 @@ en streaming (o usar `--performance-non-streaming`) o enviar más peticiones
 (`--performance-requests`). La suite standard envía solo 5 peticiones de sonda
 por endpoint, así que la constancia se juzga en las suites deep, full y custom.
 
+**Modelos de razonamiento.** Un modelo de razonamiento puede gastar todo el presupuesto de salida pensando, de modo que no llega ningún token visible. Si el relay transmite el razonamiento (`reasoning_content`, bloques de thinking, eventos de razonamiento de Responses), el TTFT es el tiempo hasta el primer token de cualquier tipo y la velocidad de decodificación cuenta los tokens de razonamiento (los tokens de salida informados, que los incluyen); esos hallazgos llevan «(razonamiento incluido)» en el título y `performance.reasoning` lo indica. Los registros de peticiones guardan TTFT y decodificación solo del contenido, así que las ejecuciones guardadas y sus gráficos se comparan como antes. Si el razonamiento está oculto y ninguna petición recibió un token visible, el TTFT y la decodificación no se evalúan y el hallazgo nombra el presupuesto que hay que subir (`--performance-max-tokens`). ekte nunca sube el presupuesto por su cuenta: forma parte de la medición.
+
 | Comprobación | Resultado | Estado | Efecto |
 |---|---|---|---|
 | `performance.summary` | Se midieron la latencia, el TTFT y el throughput. | Info | No computa |
@@ -1407,11 +1409,13 @@ por endpoint, así que la constancia se juzga en las suites deep, full y custom.
 |  | El tiempo hasta el primer token varía notablemente (ratio de cola como máximo 2,5). | Advertencia · Baja | 65 pts |
 |  | El tiempo hasta el primer token es errático (ratio de cola superior a 2,5). | Fallo · Baja | 40 pts |
 |  | Muy pocas muestras para juzgar la constancia del tiempo hasta el primer token. | Info | No computa |
+|  | No evaluado: el presupuesto de salida se fue en razonamiento oculto antes de cualquier token visible. | Info | No computa |
 | `performance.throughput_consistency` | El throughput es constante (ratio de cola como máximo 1,3). | Correcto | 100 pts |
 |  | El throughput es estable (ratio de cola como máximo 1,75). | Correcto | 85 pts |
 |  | El throughput varía notablemente (ratio de cola como máximo 2,5). | Advertencia · Baja | 65 pts |
 |  | El throughput es errático (ratio de cola superior a 2,5). | Fallo · Baja | 40 pts |
 |  | Muy pocas muestras para juzgar la constancia del throughput. | Info | No computa |
+|  | No evaluado: el presupuesto de salida se fue en razonamiento oculto antes de cualquier token visible. | Info | No computa |
 | `performance.errors` | Falló como máximo el 2 % de las peticiones de la sonda. | Correcto | 100 pts |
 |  | Hasta el 10 % de las peticiones de la sonda fallaron o agotaron el tiempo. | Advertencia · Baja | 80 pts |
 |  | Muchas peticiones de la sonda fallaron o agotaron el tiempo. | Fallo · Baja | 50 pts |
@@ -1424,6 +1428,8 @@ por endpoint, así que la constancia se juzga en las suites deep, full y custom.
 |  | Más lento que la referencia (p. ej. local o hardware más pequeño); no es un fallo. | Info | No computa |
 |  | Mucho más rápido que la referencia (compatible con un modelo más pequeño). | Advertencia · Baja | 60 pts |
 | `performance.reasoning` | El modelo gasta tokens de razonamiento ocultos; el TTFT incluye el razonamiento. | Info | No computa |
+|  | El modelo transmite su razonamiento; el TTFT y la decodificación cuentan los tokens de razonamiento. | Info | No computa |
+|  | El presupuesto de salida se fue en razonamiento oculto; no se midieron el TTFT ni la decodificación. | Info | No computa |
 | `performance.relay_overhead` | Latencia comparada con la referencia de confianza (solo informativo). | Info | No computa |
 | `performance.skipped` | La sonda de rendimiento estaba desactivada. | Info | No computa |
 

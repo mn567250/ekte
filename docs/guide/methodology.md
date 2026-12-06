@@ -1311,6 +1311,8 @@ change: fix the failures, make the relay stream (or use
 The standard suite sends only 5 probe requests per endpoint, so consistency is
 judged on the deep, full and custom suites.
 
+**Reasoning models.** A reasoning model can spend the whole output budget on thinking, so no visible token arrives. When the relay streams the reasoning (`reasoning_content`, thinking blocks, Responses reasoning events), TTFT is the time to the first token of either kind and the decode rate counts the reasoning tokens (the reported output tokens, which include them); those findings are titled "(reasoning included)" and `performance.reasoning` says so. The request records keep content-only TTFT and decode values, so stored runs and their charts compare as before. When the reasoning is hidden and no request got a visible token, TTFT and decode are not assessed and the finding names the budget to raise (`--performance-max-tokens`). ekte never raises the budget by itself: it is part of the measurement.
+
 | Check | Outcome | Status | Effect |
 |---|---|---|---|
 | `performance.summary` | Latency, TTFT and throughput were measured. | Info | Not counted |
@@ -1325,11 +1327,13 @@ judged on the deep, full and custom suites.
 |  | Time to first token varies noticeably (tail ratio at most 2.5). | Warning · Low | 65 pts |
 |  | Time to first token is erratic (tail ratio above 2.5). | Fail · Low | 40 pts |
 |  | Too few samples to judge how consistent time to first token is. | Info | Not counted |
+|  | Not assessed: the output budget went to hidden reasoning before any visible token. | Info | Not counted |
 | `performance.throughput_consistency` | Throughput is steady (tail ratio at most 1.3). | Pass | 100 pts |
 |  | Throughput is stable (tail ratio at most 1.75). | Pass | 85 pts |
 |  | Throughput varies noticeably (tail ratio at most 2.5). | Warning · Low | 65 pts |
 |  | Throughput is erratic (tail ratio above 2.5). | Fail · Low | 40 pts |
 |  | Too few samples to judge how consistent throughput is. | Info | Not counted |
+|  | Not assessed: the output budget went to hidden reasoning before any visible token. | Info | Not counted |
 | `performance.errors` | At most 2% of the probe requests failed. | Pass | 100 pts |
 |  | Up to 10% of the probe requests failed or timed out. | Warning · Low | 80 pts |
 |  | Many probe requests failed or timed out. | Fail · Low | 50 pts |
@@ -1342,6 +1346,8 @@ judged on the deep, full and custom suites.
 |  | Slower than the reference (e.g. local or smaller hardware); not a failure. | Info | Not counted |
 |  | Much faster than the reference (consistent with a smaller model). | Warning · Low | 60 pts |
 | `performance.reasoning` | The model spends hidden reasoning tokens; TTFT includes thinking. | Info | Not counted |
+|  | The model streams its reasoning; TTFT and decode count reasoning tokens. | Info | Not counted |
+|  | The output budget went to hidden reasoning; TTFT and decode were not measured. | Info | Not counted |
 | `performance.relay_overhead` | Latency compared with the trusted baseline (informational). | Info | Not counted |
 | `performance.skipped` | The performance probe was disabled. | Info | Not counted |
 
