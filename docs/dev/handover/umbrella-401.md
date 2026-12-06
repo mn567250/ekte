@@ -192,3 +192,17 @@ The cookbook preset table (https://tinker-docs.thinkingmachines.ai/cookbook/inkl
 - `tests/test_methodology_scales.py` matches the localized SCALE labels in the docs against the fragment strings; generating the doc rows from the fragment JSON avoids drift.
 
 **Next and last: #400** (the recency probe measures the model's self-belief): label it as a self-report. Look at the recency/knowledge-cutoff probe (grep `recency` in `ekte/detectors/`), its titles/summaries and methodology text; say it reports what the model believes its cutoff is, not a measured one.
+
+### #400 recency probe labelled as a self-report (branch `claude/umbrella-401-400-recency-self-report`)
+**What changed (short-term part only).**
+- `ekte/detectors/model_identity.py`: the 6 `model_identity.recency` SCALE labels start with "Self-report: the model says its training data covers / does not cover …" (inconclusive: "No KNOWN or UNKNOWN self-report to judge by."); finding titles are now "Self-reported knowledge recency …"; summaries say "The model says its training data …" and, for `consistent`/`earlier`/`corroborated`, "a self-report, not a test of what it knows". Evidence of every recency finding gains `method: self_report`. Severity, statuses, `_RECENCY_WEIGHT = 1.0`, months, prompt and request count unchanged.
+- `ekte/detectors/advice.py`: new `RECENCY_SELF_REPORT` recommendation (weak evidence, weigh with other identity checks), set on `earlier`, `corroborated` and `claims_later`. `inconclusive` keeps failure advice, `baseline_also_diverged` keeps `KB_PROBE_DIVERGES_ON_BASELINE`.
+- i18n: new fragment `ekte/i18n/locales/fragments/recency-self-report/*.json` (6 labels, 6 titles, recommendation; 8 languages). The 6 old recency labels were removed from `fragments/v2-scoring/*.json`; the old titles stay in `fragments/result-titles/*.json` so stored reports still translate. Summaries have no main-locale/ALT template (English only, as before).
+- Methodology: one sentence in the Knowledge recency paragraph + the 6 SCALE rows (+7 translations, rows generated from the fragment JSON). CHANGELOG `[Unreleased]` → `### Changed`.
+- Tests (`tests/test_model_identity_level.py`): all 6 outcomes carry "self-report" in title and summary and `method: self_report`; `earlier` has the recommendation, weight 1, LOW; SCALE labels name the self-report. 3 fail on the old code.
+- Full suite: 4119 passed, 16 skipped; ruff, mypy, `check_translations.py` clean.
+
+**Long-term follow-up (not done).** Event-based probes (ask about dated, verifiable events per month instead of "does your training data cover …") need a maintained set of facts per month; coordinate with #290 (offset calibration). A follow-up issue should be opened for it; none was opened by this agent.
+
+**Gotchas / lessons.**
+- The zh-CN methodology uses full-width parentheses around inline code (`` `x`） ``), so anchors like ``(`model_identity.recency`)`` do not match there.
