@@ -33,7 +33,7 @@ ekte has three eras:
   warning (50 pts); at most 64 is `honoured`; no measurable answer, or a
   baseline that reasons at `none` too, is not assessed. Set to `false` for
   Inkling-2-Mini (documented not to hard-disable reasoning) and `true` for
-  GLM-5.2 and Gemini 2.5 Flash/Flash-Lite, whose profile hashes change.
+  GLM-5.2 (documented: none skips thinking); both profile hashes change.
 
 - **Knowledge base: Thinking Machines Lab, `thinkingmachines/Inkling-2-Mini`**
   ([#391](https://github.com/mn567250/ekte/issues/391)). New provider file

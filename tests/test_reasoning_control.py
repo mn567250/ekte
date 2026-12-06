@@ -426,14 +426,12 @@ def test_none_disables_needs_none_in_efforts():
 
 def test_packaged_none_disables():
     # Asserted only from the vendor's own documentation: Inkling says none does
-    # not hard-disable reasoning; GLM-5.2 and Gemini 2.5 Flash/Flash-Lite say it
+    # not hard-disable reasoning; GLM-5.2 says it
     # switches thinking off.
     kb = load_knowledge_base(include_user=False)
     expected = {
         ("thinkingmachines", "thinkingmachines/Inkling-2-Mini"): False,
         ("glm", "glm-5.2"): True,
-        ("gemini", "gemini-2.5-flash"): True,
-        ("gemini", "gemini-2.5-flash-lite"): True,
     }
     seen = {}
     for p in kb.providers.values():

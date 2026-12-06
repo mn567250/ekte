@@ -174,9 +174,8 @@ reasons (Inkling: "does not enforce a hard no-reasoning constraint"). It is an
 error without `none` in `efforts`. `reasoning_effort` judges the sweep's own
 `none` samples against `NONE_MAX_REASONING_TOKENS` (`reasoning_probe.py`) only
 for `true`, so the check is opt-in: never set `true` by analogy with another
-model of the vendor. Packaged `true`: GLM-5.2 (z.ai thinking docs: none/minimal
-skip thinking) and Gemini 2.5 Flash/Flash-Lite (the OpenAI-compatibility docs
-map none to thinking budget 0, which turns thinking off on those models).
+model of the vendor. Packaged `true`: GLM-5.2 only (z.ai thinking docs: none/minimal
+skip thinking); a `true` needs a direct quote from the vendor's documentation.
 
 The knowledge base stores no native protocol per vendor;
 `ResolvedProfile.native_protocols()` derives it from fields it already has: the

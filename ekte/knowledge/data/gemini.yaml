@@ -564,10 +564,9 @@ models:
     - high
     default: null
     visible: none
-    none_disables: true
     source: https://aistudio.google.com/docs/openai
     verified: 2026-12
-  notes: Workhorse, native tool use. Thinking can be toggled/budgeted (thinking_budget incl. 0 to disable) unlike Pro. thought_signature optional (not strictly enforced). reasoning_control.none_disables is true because the OpenAI-compatibility docs map reasoning_effort none to thinking budget 0, which turns thinking off on 2.5 Flash/Flash-Lite (#398).
+  notes: Workhorse, native tool use. Thinking can be toggled/budgeted (thinking_budget incl. 0 to disable) unlike Pro. thought_signature optional (not strictly enforced).
 - id: gemini-2.5-flash-lite
   aliases:
   - Gemini 2.5 Flash-Lite
@@ -614,10 +613,9 @@ models:
     - high
     default: none
     visible: none
-    none_disables: true
     source: https://aistudio.google.com/docs/openai
     verified: 2026-12
-  notes: Lowest-latency 2.5 tier. Thinking off by default; levels low/medium/high (thinking docs, 2026-12). Same 1M context. reasoning_control.none_disables is true because the OpenAI-compatibility docs map reasoning_effort none to thinking budget 0, which turns thinking off on 2.5 Flash/Flash-Lite (#398).
+  notes: Lowest-latency 2.5 tier. Thinking off by default; levels low/medium/high (thinking docs, 2026-12). Same 1M context.
 - id: gemini-embedding-2
   aliases:
   - gemini-embedding-2-preview
