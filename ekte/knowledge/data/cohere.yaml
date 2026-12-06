@@ -389,6 +389,7 @@ models:
   tokenizer: cohere
   modalities:
   - text
+  - image
   reasoning: false
   embedding_dimensions: 1536
   tool_format: openai_function
@@ -415,7 +416,7 @@ models:
   - qwen
   - alibaba
   fingerprints: []
-  notes: 'Current Cohere embedding model. Default output 1536 dimensions; output_dimension accepts 256, 512, 1024, 1536 (docs.cohere.com/docs/cohere-embed, also the Embed API reference docs.cohere.com/reference/embed). 128K max input tokens per the Cohere embed models page. Text modality recorded; the vision input path is not verified here. Not an open-weight model. Default max_tokens for the API was not stated in the sources read.'
+  notes: 'Current Cohere embedding model. Default output 1536 dimensions; output_dimension accepts 256, 512, 1024, 1536 (docs.cohere.com/docs/cohere-embed, also the Embed API reference docs.cohere.com/reference/embed). 128K max input tokens per the Cohere embed models page. Accepts text and image input, plus mixed text-and-image inputs such as PDF pages, per the Cohere model table (docs.cohere.com/docs/cohere-embed, checked 2026-12-04). Not an open-weight model. Default max_tokens for the API was not stated in the sources read.'
 - id: embed-english-v3.0
   aliases: [cohere.embed-english-v3]
   family: embed
