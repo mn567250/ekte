@@ -50,6 +50,7 @@ VENDOR_BRANDS: tuple[tuple[str, ...], ...] = (
     ("nous research", "nousresearch", "nous", "hermes"),
     ("arcee", "trinity"),
     ("deep cogito", "deepcogito", "cogito"),
+    ("thinking machines", "thinkingmachines", "inkling"),
     ("liquid ai", "liquidai", "lfm"),
     ("jina", "jina ai"),
     ("voyage ai", "voyageai", "voyage"),
@@ -69,7 +70,7 @@ VENDOR_BRANDS: tuple[tuple[str, ...], ...] = (
 AMBIGUOUS_BRAND_WORDS: frozenset[str] = frozenset({
     "step", "command", "seed", "spark", "meta", "yi", "grok",
     "phi", "granite", "nous", "hermes", "trinity", "cogito", "voyage", "flux",
-    "luminous", "velvet",
+    "luminous", "velvet", "inkling",
 })
 
 # Words that occur in vendor and model names without naming a brand.

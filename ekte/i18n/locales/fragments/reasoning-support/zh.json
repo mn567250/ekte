@@ -32,6 +32,8 @@
   "Effort parameter not validated by the vendor": "厂商不校验推理强度参数",
   "Effort parameter not validated by the baseline either": "基线也不校验推理强度参数",
   "Effort parameter check refused for another reason": "推理强度参数检查因其他原因被拒绝",
-  "Run the check on the vendor's native protocol, or in compare mode against the vendor's API, to tell a translation layer from another model.": "请在厂商的原生协议上运行该检查，或在对比模式下与厂商的 API 对比，以区分转换层和另一个模型。"
+  "Run the check on the vendor's native protocol, or in compare mode against the vendor's API, to tell a translation layer from another model.": "请在厂商的原生协议上运行该检查，或在对比模式下与厂商的 API 对比，以区分转换层和另一个模型。",
+  "A level the knowledge base lists was rejected with a 4xx by a local or private-network host: a limit of the serving runtime; not counted.": "知识库列出的档位被本机或私有网络主机以 4xx 拒绝：这是所用运行时的限制；不计分。",
+  "The local runtime refuses a level the claimed model documents: a limit of the runtime, not evidence of another model. Update the runtime, or use a level it lists.": "本地运行时拒绝了所声称模型文档中列出的档位：这是运行时的限制，并非换用其他模型的证据。请升级运行时，或使用它列出的档位。"
  }
 }

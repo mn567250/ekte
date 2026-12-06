@@ -14,6 +14,15 @@
   (guarde-a, consulte [Monitorização](monitoring.md)), por isso uma cópia do
   diretório não revela nenhuma chave API. Mesmo assim, só o seu utilizador tem
   acesso ao diretório.
+- **Ocultação.** Tudo o que o ekte guarda de uma execução (relatórios,
+  histórico, arquivos de evidências) passa antes por um mesmo filtro. Ele
+  remove suas chaves de API, outras sequências com aparência de chave (`sk-…`,
+  `AIza…`, `Bearer …`) e os cabeçalhos sensíveis, e abrevia para `~/` os
+  caminhos do diretório pessoal que nomeiam um usuário (`/Users/<nome>/`,
+  `/home/<nome>/`, `/var/home/<nome>/`, `C:\Users\<nome>\`, inclusive escapados em JSON), para que
+  um erro de origem com o traceback de um servidor local não revele seu nome de
+  usuário. Isso vale igualmente para mensagens de erro, corpos de erro brutos
+  e, no arquivo de evidências, os corpos de requisições e respostas e os erros.
 - **Diretório de dados.** `~/.ekte` (ou `EKTE_DATA_DIR`), criado com `0700` e
   ficheiros com `0600`: `history.db` (histórico de auditorias), `watches.db`
   (monitores, com as suas chaves cifradas) e `kb.db` (as suas entradas da
@@ -32,7 +41,9 @@
   diretório de dados, para que cada constatação possa ser verificada face ao
   que foi realmente enviado e recebido. As suas chaves de API, os valores de
   `--header`, `Authorization`, os cookies e os outros cabeçalhos sensíveis são
-  removidos antes de qualquer escrita; prompts e respostas ficam como estavam.
+  removidos antes de qualquer escrita; prompts e respostas ficam como estavam,
+  exceto que as chaves de API e os nomes de usuário dos caminhos do diretório
+  pessoal são removidos (veja Ocultação acima).
   Apagar uma execução apaga o seu ficheiro. Desative-o por execução (a opção
   **Pedidos/respostas brutos** do formulário de auditoria, ou
   `"evidence": false` em `POST /api/v1/jobs`), por monitor, ou para todo o

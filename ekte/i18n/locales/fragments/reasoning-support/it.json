@@ -32,6 +32,8 @@
   "Effort parameter not validated by the vendor": "Parametro di effort non validato dal fornitore",
   "Effort parameter not validated by the baseline either": "Parametro di effort non validato nemmeno dalla baseline",
   "Effort parameter check refused for another reason": "Verifica del parametro di effort rifiutata per un altro motivo",
-  "Run the check on the vendor's native protocol, or in compare mode against the vendor's API, to tell a translation layer from another model.": "Eseguite la verifica sul protocollo nativo del fornitore, o in modalità confronto con l'API del fornitore, per distinguere uno strato di traduzione da un altro modello."
+  "Run the check on the vendor's native protocol, or in compare mode against the vendor's API, to tell a translation layer from another model.": "Eseguite la verifica sul protocollo nativo del fornitore, o in modalità confronto con l'API del fornitore, per distinguere uno strato di traduzione da un altro modello.",
+  "A level the knowledge base lists was rejected with a 4xx by a local or private-network host: a limit of the serving runtime; not counted.": "Un livello elencato dalla base di conoscenza è stato rifiutato con un 4xx da un host locale o di rete privata: un limite del runtime che serve il modello; non conteggiato.",
+  "The local runtime refuses a level the claimed model documents: a limit of the runtime, not evidence of another model. Update the runtime, or use a level it lists.": "Il runtime locale rifiuta un livello documentato dal modello dichiarato: un limite del runtime, non una prova di un altro modello. Aggiorna il runtime o usa un livello che elenca."
  }
 }

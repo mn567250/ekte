@@ -231,6 +231,10 @@
    "stop 序列检查不适用",
    "Responses API 没有 stop 参数；未检查 stop 序列处理，也不计分。"
   ],
+  "protocol.stop_in_reasoning": [
+   "停止序列截断了推理",
+   "回答为空，finish_reason={finish_reason}，此前有 {reasoning_chars} 个字符的推理：停止序列被应用到了推理上。"
+  ],
   "protocol.shape": [
    "响应结构（信封）规范性",
    "finish_reason={finish_reason}；usage 是否完整：{has_usage}。"
@@ -663,6 +667,10 @@
   "reasoning_effort.applicable": [
    "推理强度不适用",
    "未发送推理强度阶梯；该检查不计分。"
+  ],
+  "reasoning_effort.none_disables": [
+   "推理强度 none 下的推理",
+   "none：{median_reasoning} 个推理 token（上限 {threshold}）：{outcome}"
   ]
  }
 }

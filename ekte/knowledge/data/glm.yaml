@@ -157,6 +157,7 @@ models:
     - max
     default: max
     visible: raw
+    none_disables: true
     source: https://docs.z.ai/guides/capabilities/thinking
     verified: 2026-12
   notes: 'Released ~2026-06-13. ~753B MoE base of GLM-5.3; first GLM with a 1M-token context (GLM-5/5.1 were 200K). 128K max output, hybrid thinking (auto-decides whether to think). reasoning_effort accepts all seven names: none/minimal skip thinking, low/medium map to high, xhigh to max (thinking docs, 2026-12). ~$1.40/$4.40 per MTok.'

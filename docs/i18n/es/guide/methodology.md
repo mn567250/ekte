@@ -347,6 +347,8 @@ La Responses API no tiene parámetro `stop`, así que contra un objetivo con
 Responses API la prueba de parada no se envía y la comprobación se anota como no
 aplicable (no computa) en lugar de culpar al relay.
 
+Cuando la respuesta está vacía, `finish_reason` es `stop` y la respuesta traía razonamiento, el entorno de ejecución aplicó la secuencia de parada al razonamiento: el modelo citó la palabra de parada al planificar y la respuesta terminó ahí. Se informa como un resultado propio (advertencia, baja) con los últimos 160 caracteres del razonamiento como evidencia (sin nombres de usuario de directorios personales), no como una comprobación no concluyente. La sonda no se repite: cualquier prompt que haga imprimir la palabra de parada también hace que un modelo de razonamiento piense en ella.
+
 | Comprobación | Resultado | Estado | Efecto |
 |---|---|---|---|
 | `protocol.multi_turn` | Se recordó el color de un turno anterior. | Correcto | 100 pts |
@@ -355,6 +357,7 @@ aplicable (no computa) en lugar de culpar al relay.
 | `protocol.stop` | La salida se detuvo en la secuencia de parada. | Correcto | 100 pts |
 |  | No se pudo confirmar el manejo de la parada a partir del texto. | Advertencia · Baja | 70 pts |
 |  | Se devolvió texto posterior a la secuencia de parada. | Advertencia · Baja | 60 pts |
+|  | La secuencia de parada terminó el razonamiento, así que no se devolvió ninguna respuesta. | Advertencia · Baja | 70 pts |
 |  | No hubo una respuesta útil para evaluar. | No concluyente · Baja | No computa |
 |  | La Responses API no tiene parámetro stop; no se comprueba ni se cuenta. | Info | No computa |
 | `protocol.error_schema` | Rechazada con un 4xx y un cuerpo de error al estilo OpenAI. | Correcto | 100 pts |
@@ -606,7 +609,7 @@ ser compartida.
    y no KNOWN después es coherente; UNKNOWN antes, como respondería un modelo
    con un corte anterior, es una advertencia BAJA que resta como una huella de
    peso 1 (MEDIA cuando la referencia responde KNOWN); KNOWN después se
-   registra como Info. Repite la evidencia de la comprobación del corte, así
+   registra como Info. Las respuestas son una autodeclaración del modelo sobre sus datos de entrenamiento, no una prueba de lo que realmente sabe (un modelo puede limitarse a adivinar su corte); los hallazgos lo dicen, su evidencia lleva `method: self_report` y el peso se queda en 1. Las sondas sobre hechos fechados y verificables son un trabajo posterior previsto. Repite la evidencia de la comprobación del corte, así
    que no cuenta para el agregado. Los desplazamientos son valores iniciales
    estimados, aún no calibrados con modelos genuinos
    ([#290](https://github.com/mn567250/ekte/issues/290)). Sin mes de corte en
@@ -661,12 +664,12 @@ El resumen del veredicto y el motivo de la dimensión de identidad del modelo ta
 |  | La fecha de corte de conocimiento declarada es más de 12 meses anterior, pero también la de la referencia: un problema de la base de conocimiento, no una prueba contra el relay; sin deducción. | Info | Sin deducción |
 |  | La fecha de corte de conocimiento declarada difiere en más de 6 meses, pero no es más de 12 meses anterior: se registra, no se evalúa. | Info | Sin deducción |
 |  | No hay respuesta en el formato CUTOFF=YYYY-MM para evaluar. | No concluyente | Sin deducción |
-| `model_identity.recency` | Los hechos de 6 meses antes del corte declarado se conocen y los de 9 meses después, no. | Correcto | Sin deducción |
-|  | Los hechos de 6 meses antes del corte declarado se desconocen, como respondería un modelo con un corte anterior: resta su parte del peso sobre 100 puntos. | Advertencia · Baja | hasta −25 pts |
-|  | Los hechos de 6 meses antes del corte declarado se desconocen mientras que la referencia los conoce: resta su parte del peso sobre 100 puntos. | Advertencia · Media | hasta −25 pts |
-|  | Los hechos de 6 meses antes del corte declarado se desconocen, pero la referencia tampoco los conoce: un problema de la base de conocimiento, no una prueba contra el relay; sin descuento. | Info | Sin deducción |
-|  | Se afirma conocer hechos de 9 meses después del corte declarado: se registra, no se juzga. | Info | Sin deducción |
-|  | Ninguna respuesta KNOWN o UNKNOWN con la que juzgar. | No concluyente | Sin deducción |
+| `model_identity.recency` | Autodeclaración: el modelo dice que sus datos de entrenamiento cubren hechos de 6 meses antes del corte declarado y no los de 9 meses después. | Correcto | Sin deducción |
+|  | Autodeclaración: el modelo dice que sus datos de entrenamiento no cubren hechos de 6 meses antes del corte declarado, como respondería un modelo con un corte anterior: resta su parte del peso sobre 100 puntos. | Advertencia · Baja | hasta −25 pts |
+|  | Autodeclaración: el modelo dice que sus datos de entrenamiento no cubren hechos de 6 meses antes del corte declarado mientras que la referencia dice que sí: resta su parte del peso sobre 100 puntos. | Advertencia · Media | hasta −25 pts |
+|  | Autodeclaración: el modelo dice que sus datos de entrenamiento no cubren hechos de 6 meses antes del corte declarado, pero la referencia dice lo mismo: un problema de la base de conocimiento, no una prueba contra el relay; sin descuento. | Info | Sin deducción |
+|  | Autodeclaración: el modelo dice que sus datos de entrenamiento cubren hechos de 9 meses después del corte declarado: se registra, no se juzga. | Info | Sin deducción |
+|  | Ninguna autodeclaración KNOWN o UNKNOWN con la que juzgar. | No concluyente | Sin deducción |
 | `model_identity.fp_aggregate` | Dos o más huellas de comportamiento se desviaron. | Advertencia · Media | Sin deducción |
 | `model_identity.model_field` | El campo model devuelto coincidió con el modelo solicitado. | Correcto | Sin deducción |
 |  | El campo model devuelto nombra un modelo distinto o más pequeño. | Advertencia · Media | Sin deducción |
@@ -743,6 +746,8 @@ aceptados fuera del protocolo nativo también van a la línea base, lo que
 distingue un relay que descarta un nivel de un límite del modelo; un control
 aceptado también va a la línea base.
 
+Sin referencia, un nivel que la base de conocimiento incluye y que un host de esta máquina o de una red privada (la misma prueba que usa `security.tls`) rechaza con un 4xx es un límite del entorno de ejecución que sirve el modelo, por ejemplo un servidor local que valida el esfuerzo con su propia lista: es informativo y no eleva el riesgo ni limita la puntuación. Los valores que enumera el error se conservan como prueba. La lista de valores de un endpoint remoto no es tal prueba, porque una API del proveedor que sirve otro modelo enumera los valores de ese modelo del mismo modo; allí el nivel sigue rechazado.
+
 | Comprobación | Resultado | Estado | Efecto |
 |---|---|---|---|
 | `reasoning_support.control` | El valor de esfuerzo no válido se rechazó con un 4xx mientras se aceptaba un nivel que la base de conocimiento lista: el parámetro llega a un endpoint que lo valida; no se cuenta. | Info | No computa |
@@ -756,6 +761,7 @@ aceptado también va a la línea base.
 |  | Se rechazó con un 4xx un nivel que la base de conocimiento no incluye. | Correcto | 100 pts |
 |  | Se rechazó un nivel que la base de conocimiento no lista, pero también todos los que lista, así que el rechazo puede deberse a la solicitud; no se cuenta. | No concluyente · Baja | No computa |
 |  | Se rechazó con un 4xx un nivel que la base de conocimiento incluye, sin referencia con la que comparar. | Advertencia · Media | 30 pts |
+|  | Se rechazó con un 4xx un nivel que la base de conocimiento incluye, desde un host local o de red privada: un límite del entorno de ejecución que sirve el modelo; no se cuenta. | Info | No computa |
 |  | Se rechazó con un 4xx un nivel que la base de conocimiento incluye, mientras que la referencia lo acepta. | Fallo · Media | 15 pts |
 |  | La referencia también rechazó un nivel que la base de conocimiento incluye: un límite del modelo; no se cuenta. | Info | No computa |
 |  | Un nivel que el modelo declarado rechaza se aceptó en dos llamadas, mientras se rechazaba el valor no válido, en el protocolo nativo del proveedor o con la línea base rechazándolo: se sirve otro modelo. | Fallo · Alta | 0 pts |
@@ -867,7 +873,7 @@ las capacidades del perfil:
   informados o, si faltan, una estimación a partir del texto; en un modelo de
   razonamiento los tokens de razonamiento cuentan como entregados. Cortada por
   debajo, el relay limita la salida, lo que es un fallo. Una longitud
-  plausible es correcta, detenerse por debajo de una cuarta parte se señala.
+  plausible es correcta, detenerse por debajo de una cuarta parte se señala. Una parada que el propio modelo eligió (`finish_reason: stop` con un comentario final completo tras el conteo, p. ej. «Puedo continuar en otro mensaje.») se anota pero no computa; la evidencia registra `ending`, `last_count` y `closing_text`. Un conteo sin más, uno que se corta a mitad de número o de frase, o cualquier otro finish_reason sigue señalándose.
   Si los tokens de completion informados y la estimación del texto de un
   modelo sin razonamiento difieren más de 3 veces, la evidencia lo anota (la
   facturación juzga el recuento).
@@ -917,6 +923,7 @@ función que nadie declara se anota pero no computa.
 |  | La salida terminó antes del tope con una longitud plausible. | Correcto | 90 pts |
 |  | La salida terminó por debajo de un cuarto de la longitud pedida. | Advertencia · Baja | 70 pts |
 |  | La salida terminó por debajo de un cuarto de lo pedido pese a un máximo declarado grande. | Advertencia · Baja | 60 pts |
+|  | El modelo terminó la respuesta por sí mismo (finish_reason stop, un comentario final completo tras el conteo) por debajo de una cuarta parte de lo solicitado. | Info | No computa |
 |  | No hubo una respuesta útil para evaluar. | No concluyente · Baja | No computa |
 
 ### `vision` — Verificación de la capacidad multimodal (visión)
@@ -961,7 +968,15 @@ T es más larga; en full, además, la correlación de rangos de Spearman entre e
 orden de los niveles y la mediana de R debe ser al menos 0,6 (los niveles
 intermedios son evidencia, no puntúan por sí mismos). Si en una escala de tres o
 más niveles responden menos de tres, el orden no se clasifica y el efecto no se
-evalúa; una escala de dos niveles se juzga como en deep. Una mediana de R por
+evalúa; una escala de dos niveles se juzga como en deep. El efecto y la facturación comparan el nivel más alto y el más bajo que
+respondieron (al menos una respuesta 2xx), en modo comparación solo los niveles que respondieron tanto en el objetivo
+como en la referencia, para juzgar ambos lados sobre el mismo par; no
+los extremos de la escala: un nivel que el endpoint rechaza, como un alias del
+nivel más alto que un runtime local no acepta, queda en la evidencia
+(`failed_levels`, con sus códigos de estado y su error) y los hallazgos nombran
+los niveles comparados realmente; con menos de dos niveles que respondan no se
+evalúa nada.
+Una mediana de R por
 debajo de 128 tokens en el nivel más alto significa que el acertijo no necesitó
 razonamiento: no evaluado, nunca flat. El razonamiento que crece sin una mediana
 de T más larga no se evalúa: con dos muestras por nivel, la fluctuación de las
@@ -987,6 +1002,21 @@ ser 3 × la tasa implícita propia de la referencia. La evidencia lista por nive
 R, T y la fuente de R de cada muestra, las medianas, la razón, ρ (full), ΔR, ΔT,
 la tasa implícita y el límite con su origen.
 
+`reasoning_effort.none_disables` es opcional por perfil: solo se evalúa cuando
+el bloque `reasoning_control` del perfil declara `none_disables: true` (el
+proveedor documenta que el nivel `none` desactiva el razonamiento) y `none` está
+en la escala, con las propias muestras `none` del barrido, sin ninguna petición
+adicional. Por muestra, el razonamiento es el mayor entre los tokens de
+razonamiento informados y los caracteres de razonamiento visibles divididos
+entre 4 (una muestra sin ninguno de los dos no se mide); una mediana de 64
+tokens como máximo es `honoured`, más es `ignored`, una advertencia: el endpoint
+ignora `none` y puede facturar razonamiento que quien llama desactivó. Ninguna
+muestra `none` respondida o medible, o una referencia que también razona más de
+64 tokens con `none` (entonces lo ignora el modelo, no el relay), no se evalúa.
+Un perfil que omite el campo (`null`) o lo pone en `false` (Inkling, cuya
+documentación dice que `none` solo orienta hacia no razonar) no recibe este
+hallazgo. El umbral (64) es una primera estimación sin calibrar.
+
 | Comprobación | Resultado | Estado | Efecto |
 |---|---|---|---|
 | `reasoning_effort.effect` (Efecto del esfuerzo de razonamiento) | Un esfuerzo mayor hace que el modelo razone más y tarde más. | Correcto | 100 pts |
@@ -997,6 +1027,9 @@ la tasa implícita y el límite con su origen.
 | `reasoning_effort.billing` | Los tokens de razonamiento informados no crecen más rápido que el tiempo necesario para producirlos. | Correcto | 100 pts |
 |  | Los tokens de razonamiento crecen sin el tiempo necesario para producirlos: el uso informado está inflado. | Fallo · Media | 30 pts |
 |  | No hay tokens de razonamiento informados o no hay contraste entre los niveles de esfuerzo; no se cuenta. | No concluyente · Baja | No computa |
+| `reasoning_effort.none_disables` | Con el esfuerzo none el modelo razona poco o nada, como indica la base de conocimiento. | Correcto | 100 pts |
+|  | Con el esfuerzo none el modelo sigue razonando, aunque la base de conocimiento indica que none desactiva el razonamiento: el endpoint ignora none y puede facturar razonamiento desactivado. | Advertencia · Media | 50 pts |
+|  | Ninguna muestra con none respondida y con razonamiento medible, o la referencia también razona con none; no computa. | No concluyente · Baja | No computa |
 | `reasoning_effort.applicable` | El perfil no declara un modelo de razonamiento, así que no se envió ninguna escala de esfuerzo. | Info | No computa |
 |  | La base de conocimiento no tiene referencia de control de razonamiento para este modelo, así que no se envió ninguna escala de esfuerzo. | Info | No computa |
 
@@ -1382,6 +1415,8 @@ en streaming (o usar `--performance-non-streaming`) o enviar más peticiones
 (`--performance-requests`). La suite standard envía solo 5 peticiones de sonda
 por endpoint, así que la constancia se juzga en las suites deep, full y custom.
 
+**Modelos de razonamiento.** Un modelo de razonamiento puede gastar todo el presupuesto de salida pensando, de modo que no llega ningún token visible. Si el relay transmite el razonamiento (`reasoning_content`, bloques de thinking, eventos de razonamiento de Responses), el TTFT es el tiempo hasta el primer token de cualquier tipo y la velocidad de decodificación cuenta los tokens de razonamiento (los tokens de salida informados, que los incluyen); esos hallazgos llevan «(razonamiento incluido)» en el título y `performance.reasoning` lo indica. Los registros de peticiones guardan TTFT y decodificación solo del contenido, así que las ejecuciones guardadas y sus gráficos se comparan como antes. Si el razonamiento está oculto y ninguna petición recibió un token visible, el TTFT y la decodificación no se evalúan y el hallazgo nombra el presupuesto que hay que subir (`--performance-max-tokens`). ekte nunca sube el presupuesto por su cuenta: forma parte de la medición.
+
 | Comprobación | Resultado | Estado | Efecto |
 |---|---|---|---|
 | `performance.summary` | Se midieron la latencia, el TTFT y el throughput. | Info | No computa |
@@ -1396,11 +1431,13 @@ por endpoint, así que la constancia se juzga en las suites deep, full y custom.
 |  | El tiempo hasta el primer token varía notablemente (ratio de cola como máximo 2,5). | Advertencia · Baja | 65 pts |
 |  | El tiempo hasta el primer token es errático (ratio de cola superior a 2,5). | Fallo · Baja | 40 pts |
 |  | Muy pocas muestras para juzgar la constancia del tiempo hasta el primer token. | Info | No computa |
+|  | No evaluado: el presupuesto de salida se fue en razonamiento oculto antes de cualquier token visible. | Info | No computa |
 | `performance.throughput_consistency` | El throughput es constante (ratio de cola como máximo 1,3). | Correcto | 100 pts |
 |  | El throughput es estable (ratio de cola como máximo 1,75). | Correcto | 85 pts |
 |  | El throughput varía notablemente (ratio de cola como máximo 2,5). | Advertencia · Baja | 65 pts |
 |  | El throughput es errático (ratio de cola superior a 2,5). | Fallo · Baja | 40 pts |
 |  | Muy pocas muestras para juzgar la constancia del throughput. | Info | No computa |
+|  | No evaluado: el presupuesto de salida se fue en razonamiento oculto antes de cualquier token visible. | Info | No computa |
 | `performance.errors` | Falló como máximo el 2 % de las peticiones de la sonda. | Correcto | 100 pts |
 |  | Hasta el 10 % de las peticiones de la sonda fallaron o agotaron el tiempo. | Advertencia · Baja | 80 pts |
 |  | Muchas peticiones de la sonda fallaron o agotaron el tiempo. | Fallo · Baja | 50 pts |
@@ -1413,6 +1450,8 @@ por endpoint, así que la constancia se juzga en las suites deep, full y custom.
 |  | Más lento que la referencia (p. ej. local o hardware más pequeño); no es un fallo. | Info | No computa |
 |  | Mucho más rápido que la referencia (compatible con un modelo más pequeño). | Advertencia · Baja | 60 pts |
 | `performance.reasoning` | El modelo gasta tokens de razonamiento ocultos; el TTFT incluye el razonamiento. | Info | No computa |
+|  | El modelo transmite su razonamiento; el TTFT y la decodificación cuentan los tokens de razonamiento. | Info | No computa |
+|  | El presupuesto de salida se fue en razonamiento oculto; no se midieron el TTFT ni la decodificación. | Info | No computa |
 | `performance.relay_overhead` | Latencia comparada con la referencia de confianza (solo informativo). | Info | No computa |
 | `performance.skipped` | La sonda de rendimiento estaba desactivada. | Info | No computa |
 

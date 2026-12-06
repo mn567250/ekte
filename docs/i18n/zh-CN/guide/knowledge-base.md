@@ -35,7 +35,7 @@ Qwen、GLM 和 Moonshot（用 `ekte kb` 查看）。共有三层，后面的优�
 `YYYY-MM` 格式的 `verified`），以及仅在协议常用的强度参数不适用时才填写的 `params` 和
 `extra`。`params` 按协议给出路径；`extra`（例如 Anthropic 的 `thinking`）只在厂商的原生协议上发送，绝不经由其他协议上的翻译层发送。该块只允许出现在 `reasoning: true` 的模型上；ekte 不认识的强度名称会被接受，
 但会给出警告。推理检查以它为参照，因此请依据厂商的官方文档填写。
-推理检查（`reasoning_support`、`reasoning_channel`、`reasoning_effort`）只对带有该块的画像运行：没有该块的推理模型只得到一条“无参考”的信息性发现，不发送探测，也不计分。可选字段 `validates`（默认 `true`）表示原生 API 是否以 4xx 拒绝 `efforts` 之外的推理强度值；只有当厂商文档写明（或实测）接受任意值时才设为 `false`，此时 `reasoning_support` 把被接受的无效值仅作为信息报告。未设置该字段的画像保持原有的画像哈希。`reasoning_support` 只在厂商的原生协议上给出 HIGH 发现，ekte 从画像推导原生协议而不单独存储：工具格式为 `anthropic_tool_use` 的模型使用 Anthropic Messages；带 `openai_function` 和 `openai_compatible: true` 的厂商使用 Chat Completions，OpenAI 另含 Responses API；其他任何工具格式（如 `gemini_function`）都不属于 ekte 的协议。
+推理检查（`reasoning_support`、`reasoning_channel`、`reasoning_effort`）只对带有该块的画像运行：没有该块的推理模型只得到一条“无参考”的信息性发现，不发送探测，也不计分。可选字段 `validates`（默认 `true`）表示原生 API 是否以 4xx 拒绝 `efforts` 之外的推理强度值；只有当厂商文档写明（或实测）接受任意值时才设为 `false`，此时 `reasoning_support` 把被接受的无效值仅作为信息报告。未设置该字段的画像保持原有的画像哈希。可选字段 `none_disables`（默认 `null`：未声明）表示 `none` 档位是否关闭推理；它要求 `efforts` 中含有 `none`。只有当厂商文档写明时才设为 `true`，文档写明 `none` 下仍会推理时设为 `false`（如 Thinking Machines 对 Inkling 的说明）：`reasoning_effort` 仅在 `true` 时判断 `none` 下的推理。未设置该字段的画像保持原有的画像哈希。`reasoning_support` 只在厂商的原生协议上给出 HIGH 发现，ekte 从画像推导原生协议而不单独存储：工具格式为 `anthropic_tool_use` 的模型使用 Anthropic Messages；带 `openai_function` 和 `openai_compatible: true` 的厂商使用 Chat Completions，OpenAI 另含 Responses API；其他任何工具格式（如 `gemini_function`）都不属于 ekte 的协议。
 
 每份报告都会记录它对照的画像（`knowledge`：厂商、模型、id 如何匹配、来源，以及带内容哈希的
 完整快照），因此即使知识库之后发生变化，报告依然可以核验。

@@ -27,7 +27,7 @@ from ekte.models import KnowledgeEntryRef, KnowledgeUsage
 _OMIT_WHEN_NONE = ("reasoning_control",)
 # Optional ``reasoning_control`` fields added later, left out at their default
 # for the same reason.
-_RC_OMIT_WHEN_DEFAULT: dict[str, object] = {"validates": True}
+_RC_OMIT_WHEN_DEFAULT: dict[str, object] = {"validates": True, "none_disables": None}
 # Optional fingerprint fields added later (date_bound, #362), left out while unset.
 _FP_OMIT_WHEN_NONE = ("date_bound",)
 

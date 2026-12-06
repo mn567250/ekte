@@ -69,6 +69,14 @@ TOO_SHORT_FOR_DECODE = (
     "The answers were too short to time decoding (fewer than 2 tokens after the first): "
     "check that the model answers the probe with text and that the relay does not cut it off."
 )
+# A reasoning model spent the performance probe's output budget on hidden
+# reasoning: no visible token, so no TTFT or decode speed (#394).
+REASONING_BUDGET = (
+    "The model spent the probe's output budget on reasoning before any visible token, and "
+    "the relay does not stream the reasoning: raise --performance-max-tokens (for example "
+    "to 1024) to leave room for the answer, or audit through an endpoint that streams the "
+    "reasoning."
+)
 PROBE_FAILURES = (
     "Most probe requests failed, so too few were left to judge: fix the failures shown under "
     "Probe request failures, then re-run."
@@ -114,6 +122,11 @@ VERIFY_SPECIFIC_MODEL = (
 KB_PROBE_DIVERGES_ON_BASELINE = (
     "Nothing to change on the relay: the genuine model misses this expectation too. Report "
     "the probe so the knowledge base can be corrected."
+)
+RECENCY_SELF_REPORT = (
+    "This is the model's own report about its training data, not a test of what it knows: "
+    "models often guess their cutoff, so treat it as weak evidence and weigh it with the other "
+    "identity checks before suspecting the relay."
 )
 BY_DESIGN = (
     "Nothing to change: this probe is skipped by design to keep the identity check's output "

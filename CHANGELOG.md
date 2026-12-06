@@ -22,6 +22,33 @@ ekte has three eras:
 
 ### Added
 
+- **`reasoning_effort.none_disables`: effort `none` must switch reasoning off
+  where the profile says so** ([#398](https://github.com/mn567250/ekte/issues/398)).
+  New optional `reasoning_control.none_disables` knowledge-base field (`null`
+  by default: not asserted; an error without `none` in `efforts`; left out of
+  the profile snapshot while unset, so other profile hashes stay the same).
+  Only for `true` does `reasoning_effort` judge the `none` samples its sweep
+  already sends (no extra request): a median above 64 reasoning tokens
+  (reported, or visible reasoning characters / 4) is `ignored`, a Medium
+  warning (50 pts); at most 64 is `honoured`; no measurable answer, or a
+  baseline that reasons at `none` too, is not assessed. Set to `false` for
+  Inkling-2-Mini (documented not to hard-disable reasoning) and `true` for
+  GLM-5.2 (documented: none skips thinking); both profile hashes change.
+
+- **Knowledge base: Thinking Machines Lab, `thinkingmachines/Inkling-2-Mini`**
+  ([#391](https://github.com/mn567250/ekte/issues/391)). New provider file
+  `thinkingmachines.yaml` with one profile (aliases `Inkling-2-Mini` and the
+  Tinker ids `:peft:262144`, `:peft:65536:free`), sourced from the official
+  model card and the Tinker docs: 1M-token context, text and image input,
+  post-training knowledge cutoff 2026-09-26, and a `reasoning_control` block
+  with the documented `reasoning_effort` strings `none, minimal, low, medium,
+  high, xhigh, max` (default `high`; `max` is an alias of `xhigh`, both 0.99 on
+  Tinker's scalar scale; `none` does not fully disable reasoning). Endpoints
+  serving this id now resolve to a profile, which can change verdicts. A
+  local runtime that rejects `max` (seen with LM Studio) is narrower than the
+  documented API. `VENDOR_BRANDS` gains the Thinking Machines group
+  (`inkling` is an ambiguous brand word).
+
 - **Knowledge base: Cohere Embed 5 profiles (`embed-v5.0-pro`,
   `embed-v5.0-fast`)** ([#383](https://github.com/mn567250/ekte/issues/383)).
   Both ids now resolve, so an embedding audit of them compares the returned
@@ -275,6 +302,17 @@ ekte has three eras:
 
 ### Changed
 
+- **The knowledge-recency check says it is a self-report** ([#400](https://github.com/mn567250/ekte/issues/400)).
+  `model_identity.recency` asks the model whether its training data covers a
+  given month, so it measures what the model believes about its cutoff, not
+  what it knows: a reasoning model guessed "likely 2024/2025" and answered
+  UNKNOWN for a month well inside its documented cutoff. Its titles, summaries
+  and scale labels now say "self-report", the `earlier`, `corroborated` and
+  `claims_later` findings get a recommendation to treat it as weak evidence,
+  and the evidence gains `method: self_report`. Severity and weight (1) are
+  unchanged. Probes about dated, verifiable events are a later follow-up
+  ([#290](https://github.com/mn567250/ekte/issues/290)).
+
 - **Knowledge base follow-ups from the reasoning audit** ([#339](https://github.com/mn567250/ekte/issues/339),
   [#104](https://github.com/mn567250/ekte/issues/104)). Liquid AI gets its
   first-party base URL `https://api.liquid.ai/openai/v1` (OpenAI-compatible,
@@ -302,6 +340,86 @@ ekte has three eras:
   named region and a focused heading per view.
 
 ### Fixed
+
+- **`capability.max_output` no longer warns when the model chooses to stop**
+  ([#399](https://github.com/mn567250/ekte/issues/399)). A model that counted
+  to 200 and closed with "I can continue in another message, but a single
+  reply cannot contain infinitely many integers." (`finish_reason: stop`, ~10 %
+  of the request) got "Output stopped early", a Low warning that cost 15
+  points. A `stop` below a quarter of the request whose count is followed by a
+  complete closing sentence is now `chose_to_stop` (Info, not counted). A bare
+  count, one that ends mid-number or mid-sentence, any other finish reason, and
+  a `length` cut-off well below the cap (`clamped`) are judged as before. The
+  evidence gains `ending` (`closing_text`, `cut_text`, `count_only`,
+  `cut_count`, `no_count`), `last_count` and `closing_text` (last 160
+  characters) on answers that did not stop with `length`.
+
+- **The healthy streaming summary names streamed reasoning**
+  ([#397](https://github.com/mn567250/ekte/issues/397)). With a reasoning
+  model the summary read "100 chunks over 11575 ms, first token at 8388 ms",
+  although the check timed the first token of either kind (the reasoning, at
+  512 ms) and the stream also carried 233 reasoning chunks. It now reads
+  "100 content chunks (+233 reasoning) over 11575 ms; first reasoning token at
+  512 ms, first content token at 8388 ms.", and the evidence gains
+  `reasoning_chunk_count` (and `first_reasoning_ms` on the finding). Streams
+  without reasoning keep the old text.
+
+- **`protocol.stop` reports a stop sequence that cut the reasoning**
+  ([#396](https://github.com/mn567250/ekte/issues/396)). A local runtime that
+  applies `stop` to the model's reasoning ended the response at the stop word
+  the model quoted while planning, with no answer and `finish_reason: stop`;
+  the check called that inconclusive ("no content"). It is now its own outcome,
+  `stopped_in_reasoning` (warning, low, 70 pts), with the last 160 characters
+  of the reasoning as evidence (home-directory user names removed) and a
+  recommendation. The probe is not repeated.
+
+- **Home-directory paths no longer leak into reports and evidence files**
+  ([#395](https://github.com/mn567250/ekte/issues/395)). A local server's
+  traceback in an error was stored verbatim, including the operator's user
+  name. The shared scrubber that already removes API keys (`redact_text`) now
+  also shortens `/Users/<name>/`, `/home/<name>/`, `/var/home/<name>/` and `C:\Users\<name>\`
+  (any drive, `/` or JSON-escaped backslashes) to `~/`. It therefore applies
+  wherever keys are scrubbed: error messages and their summaries and evidence
+  (`error_message`, `relay_error`, the reasoning-support `error`), raw error
+  bodies, and the evidence file's request/response bodies and `error` fields.
+  URL paths such as `host/home/x` are left alone. Replay and re-score keep
+  working: recorded request bodies and live ones are redacted the same way
+  before they are matched. Documented in the privacy guide.
+
+- **The performance probe measures reasoning models that spend the budget on
+  thinking** ([#394](https://github.com/mn567250/ekte/issues/394)). With a
+  128-token budget a reasoning model can stream nothing but reasoning, which
+  left `performance.ttft_consistency` and `performance.throughput_consistency`
+  with no usable sample. When the target streams its reasoning, both are now
+  timed from the first token of either kind (reasoning or content) and the
+  decode rate counts the reasoning tokens; the findings are titled "(reasoning
+  included)", carry `basis: first_token_any_kind`, and the summary names the
+  values as such. When the reasoning is hidden and no visible token arrived,
+  both checks report `not_assessed` (Info, not counted) naming the
+  `--performance-max-tokens` budget. `performance.reasoning` no longer claims
+  TTFT is the time to a visible token when none arrived: new outcomes
+  `streamed_reasoning` and `budget_spent`. The budget is not raised and no
+  request is added; the per-request `ttft_ms` and `decode_tps_*` in
+  `performance.requests` (and the `ekte perf` charts and analytics) stay
+  content-only, so stored runs compare as before.
+
+- **A local runtime refusing a documented effort level no longer caps the run**
+  ([#393](https://github.com/mn567250/ekte/issues/393)). Without a baseline,
+  `reasoning_support.level` now reports a level the knowledge base lists that a
+  host on this machine or a private network (the `security.tls` test) refuses
+  with a 4xx as `rejected_by_runtime` (Info, not counted), with the values the
+  error lists as evidence, and a recommendation that fits a local runtime. It no
+  longer raises the risk to medium nor caps the score at 69 (a local LM Studio
+  refusing `max` for Inkling-2-Mini: 95.3 capped to 69/D). A remote relay keeps
+  `rejected` (Warning · Medium), even when the error lists the values it takes,
+  and a baseline that accepts the level still makes it `dropped_by_relay`.
+- **`reasoning_effort` judges the levels that answered** ([#392](https://github.com/mn567250/ekte/issues/392)).
+  A refused effort level (e.g. `max` on a local runtime that lacks the
+  alias) no longer leaves the effect and billing checks not assessed: they
+  compare the highest and the lowest level with at least one 2xx sample (in
+  compare mode, on both the target and the baseline, so both sides are judged
+  over the same pair), and the findings name those levels. Refused levels stay
+  in the evidence per side (`failed_levels`, with status codes and error). Can change verdicts from not assessed to a scored outcome.
 
 - **Knowledge base: `embed-v4.0` accepts images, not only text** ([#384](https://github.com/mn567250/ekte/issues/384)).
   The Cohere profile now lists `modalities: [text, image]`, as Cohere's model

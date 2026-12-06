@@ -239,6 +239,8 @@
     // an answer cut off by length, and only clamped fails.
     "capability.max_output": [
       ["fail", "Cut off (finish_reason=length) at ~{delivered_tokens} of the requested {requested_max_tokens} tokens: the relay limits output tokens."],
+      // the model ended the answer itself (#399): closing_text is only in that evidence
+      ["info", "The model counted to {last_count} and ended the answer itself with a closing remark (finish_reason={finish_reason}) below a quarter of the {requested_max_tokens}-token request; not a cut-off, not counted."],
     ],
     "connectivity.models": [["warn", "/v1/models is not available (HTTP {status_code})."]],
     "reliability.success_rate": [
@@ -254,17 +256,37 @@
       ["warn", "Self-id names neither the genuine brand nor a rival; treat as weak/evasive evidence."],
       ["pass", "Self-id names the genuine brand."],
     ],
+    // a reasoning model (#394): timed from the first token of either kind, or not
+    // measured because the output budget went to hidden reasoning
+    "performance.summary": [
+      ["info", "{successes}/{requests} probe requests succeeded; p50 latency {latency_p50_ms} ms, p50 first token (reasoning included) {first_token_p50_ms} ms, p50 decode (reasoning included) {decode_tps_any_p50} tok/s."],
+      ["info", "{successes}/{requests} probe requests succeeded; p50 latency {latency_p50_ms} ms; TTFT and decode not measured: the {max_tokens}-token output budget went to reasoning before any visible token."],
+    ],
+    // streamed reasoning (#397): reasoning_chunk_count / first_reasoning_ms are
+    // only in the evidence when reasoning was streamed
+    "streaming.healthy": [
+      ["pass", "{chunk_count} content chunks (+{reasoning_chunk_count} reasoning) over {duration_ms} ms; first reasoning token at {first_reasoning_ms} ms, first content token at {ttft_ms} ms."],
+      ["pass", "{chunk_count} content chunks (+{reasoning_chunk_count} reasoning) over {duration_ms} ms; first reasoning token at {first_reasoning_ms} ms."],
+    ],
+    "performance.reasoning": [
+      ["info", "The model streams its reasoning ({reasoning_streamed} of {requests} probe requests): TTFT is the time to the first token of either kind and the decode rate counts the reasoning tokens. ekte sets no reasoning effort, so the model thinks at its default effort."],
+      ["info", "The model spent the {max_tokens}-token output budget on hidden reasoning ({reasoning_tokens} reported): no visible token arrived, so TTFT and decode were not measured. ekte sets no reasoning effort, so the model thinks at its default effort."],
+    ],
     "performance.latency_consistency": [
       // what left the probe requests out (newer reports), else the bare count
       ["info", "{samples} clean samples of {requests} probe requests ({failed} failed, {cached} cached, {missing} without a usable value); too few to judge consistency."],
       ["info", "{samples} clean samples; too few to judge consistency."],
     ],
     "performance.ttft_consistency": [
+      // the output budget went to hidden reasoning (#394): max_tokens in the evidence
+      ["info", "Not assessed: {missing} of {requests} probe requests spent the {max_tokens}-token output budget on hidden reasoning before any visible token."],
       // what left the probe requests out (newer reports), else the bare count
       ["info", "{samples} clean samples of {requests} probe requests ({failed} failed, {cached} cached, {missing} without a usable value); too few to judge consistency."],
       ["info", "{samples} clean samples; too few to judge consistency."],
     ],
     "performance.throughput_consistency": [
+      // the output budget went to hidden reasoning (#394): max_tokens in the evidence
+      ["info", "Not assessed: {missing} of {requests} probe requests spent the {max_tokens}-token output budget on hidden reasoning before any visible token."],
       // what left the probe requests out (newer reports), else the bare count
       ["info", "{samples} clean samples of {requests} probe requests ({failed} failed, {cached} cached, {missing} without a usable value); too few to judge consistency."],
       ["info", "{samples} clean samples; too few to judge consistency."],

@@ -455,7 +455,7 @@ def test_bundled_performance_references_load():
 _WITHOUT_MODEL_SPECIFIC = {
     "ai2": 6, "anthropic": 23, "arcee": 3, "cohere": 8, "deepcogito": 1, "deepseek": 5,
     "gemini": 17, "glm": 19, "ibm": 3, "liquid": 4, "meta": 8, "microsoft": 8, "mistral": 11,
-    "moonshot": 12, "nous": 4, "nvidia": 3, "openai": 29, "qwen": 20, "xai": 7,
+    "moonshot": 12, "nous": 4, "nvidia": 3, "openai": 29, "qwen": 20, "thinkingmachines": 1, "xai": 7,
 }
 
 

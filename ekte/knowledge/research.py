@@ -98,6 +98,8 @@ _RC_HELP: dict[str, str] = {
     "e.g. {thinking: {type: enabled}}; never the effort path itself",
     "validates": "optional, default true; false only when the native API is documented (or seen) to "
     "accept an effort value outside efforts instead of rejecting it with a 4xx",
+    "none_disables": "optional, default null (not asserted); true only when the source says the effort "
+    "level none switches reasoning off, false when it says none still reasons; only with none in efforts",
     "verified": "YYYY-MM the entry was checked against its source URL",
     "source": "official documentation URL the block was checked against",
 }

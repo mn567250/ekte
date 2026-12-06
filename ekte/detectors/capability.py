@@ -28,6 +28,7 @@ if configured, does not reject the probe too (else ``model_limit``).
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from ekte import errorclass, prompts
@@ -143,6 +144,11 @@ SCALE = Scale(
             label="Output stopped below a quarter of the requested length."),
     outcome("capability.max_output", "far_below", 60.0, Status.WARN, Severity.LOW,
             label="Output stopped below a quarter of the request despite a large claimed maximum."),
+    outcome("capability.max_output", "chose_to_stop", None, Status.INFO,
+            label=(
+                "The model ended the answer itself (finish_reason stop, a complete closing "
+                "remark after the count) below a quarter of the request."
+            )),
     outcome("capability.max_output", "failed", None, Status.INCONCLUSIVE, Severity.LOW,
             label=_NO_RESPONSE),
 )
@@ -164,6 +170,37 @@ _UNCOUNTED_TITLES = {
     "capability.json_mode": "JSON-mode probe rejected (not counted)",
     "capability.json_schema": "JSON-schema probe rejected (not counted)",
 }
+
+
+# The max-output probe's ending (#399): how many characters of a closing remark
+# the evidence keeps, a counted line, and what ends a complete closing line.
+CLOSING_TAIL_CHARS = 160
+_COUNT_LINE = re.compile(r"^\W*(\d+)\W*$")
+_COMPLETE_END = re.compile(r"[.!?\u2026\u3002\uff01\uff1f][\"'\u201d\u2019\u00bb)\]*_]*$")
+
+
+def count_ending(lines: list[str]) -> tuple[str, int | None, str]:
+    """How the max-output probe's answer ends: ``(ending, last_count, closing)``.
+
+    ``ending`` is ``closing_text`` (text after the last counted line whose last
+    line ends a sentence: the model wrapped up), ``cut_text`` (text after the
+    count that stops mid-sentence), ``count_only`` (ends on a number that
+    continues the count), ``cut_count`` (ends on a number that breaks the
+    count, e.g. cut mid-number) or ``no_count`` (no counted line).
+    ``closing`` is the text after the last counted line; lines without a
+    letter (a trailing ``...``) are not text."""
+    counted = [(i, int(m.group(1))) for i, ln in enumerate(lines) if (m := _COUNT_LINE.match(ln))]
+    if not counted:
+        return "no_count", None, ""
+    last_i, last = counted[-1]
+    # Lines without a letter (a trailing "...") are no closing remark.
+    tail = [ln.strip() for ln in lines[last_i + 1:] if any(c.isalpha() for c in ln)]
+    if tail:
+        closing = " ".join(tail)
+        return ("closing_text" if _COMPLETE_END.search(tail[-1]) else "cut_text"), last, closing
+    if len(counted) == 1 or counted[-2][1] + 1 == last:
+        return "count_only", last, ""
+    return "cut_count", last, ""
 
 
 def is_feature_rejection(out: CompletionOutcome) -> bool:
@@ -621,8 +658,30 @@ class CapabilityDetector(Detector):
         # Stopped early. Gauge how far below the cap by a rough token estimate.
         produced_ratio = (char_count / 4) / cap if cap else 0.0
         large_claim = bool(declared and declared >= 4096)
+        ending, last_count, closing = count_ending(lines)
+        evidence["ending"] = ending
+        evidence["last_count"] = last_count
+        if closing:
+            evidence["closing_text"] = closing[-CLOSING_TAIL_CHARS:]
 
-        if produced_ratio < 0.25 and large_claim:
+        if produced_ratio < 0.25 and finish == "stop" and ending == "closing_text":
+            # The model wrote a complete closing remark after its count and
+            # ended the turn: its own decision, not a relay cut-off (#399).
+            result.findings.append(
+                SCALE.finding(
+                    "capability.max_output",
+                    "chose_to_stop",
+                    calls=[outcome],
+                    title="Model chose to stop before the cap",
+                    summary=(
+                        f"The model counted to {last_count} and ended the answer itself with a "
+                        f"closing remark (finish_reason={finish}) at ~{produced_ratio*100:.0f}% of "
+                        f"the {cap}-token request; not a cut-off, not counted."
+                    ),
+                    evidence=evidence,
+                )
+            )
+        elif produced_ratio < 0.25 and large_claim:
             # LOW, not MEDIUM: a 2048-token probe is weak evidence — models stop
             # early on tedious tasks for benign reasons, so this must not escalate
             # overall risk on its own.

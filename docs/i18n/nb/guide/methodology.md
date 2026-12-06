@@ -335,6 +335,8 @@ med en feilbody i OpenAI-stil. Responses API har ingen `stop`-parameter, så mot
 et mål med Responses API sendes ikke stopp-proben, og kontrollen noteres som
 ikke aktuell (telles ikke) i stedet for å legge skylden på reléet.
 
+Når svaret er tomt, `finish_reason` er `stop` og responsen inneholdt resonnering, har kjøremiljøet brukt stoppsekvensen på resonneringen: modellen siterte stoppordet mens den planla, og responsen sluttet der. Det rapporteres som et eget utfall (advarsel, lav) med de siste 160 tegnene av resonneringen som bevis (brukernavn fra hjemmekataloger fjernet), ikke som en uavklart sjekk. Proben gjentas ikke: enhver prompt som får modellen til å skrive stoppordet, får også en resonneringsmodell til å tenke på det.
+
 | Kontroll | Utfall | Status | Effekt |
 |---|---|---|---|
 | `protocol.multi_turn` | Fargen fra en tidligere tur ble husket. | Bestått | 100 poeng |
@@ -343,6 +345,7 @@ ikke aktuell (telles ikke) i stedet for å legge skylden på reléet.
 | `protocol.stop` | Utdataen stoppet ved stoppsekvensen. | Bestått | 100 poeng |
 |  | Håndteringen av stopp kunne ikke bekreftes ut fra teksten. | Advarsel · Lav | 70 poeng |
 |  | Tekst etter stoppsekvensen ble returnert. | Advarsel · Lav | 60 poeng |
+|  | Stoppsekvensen avsluttet resonneringen, så ingen svar ble returnert. | Advarsel · Lav | 70 poeng |
 |  | Ikke noe brukbart svar å vurdere. | Uavklart · Lav | Telles ikke |
 |  | Responses API har ingen stop-parameter; ikke kontrollert, telles ikke. | Info | Telles ikke |
 | `protocol.error_schema` | Avvist med en 4xx og en feilbody i OpenAI-stil. | Bestått | 100 poeng |
@@ -576,7 +579,7 @@ ofte felles.
    måneder lenger unna, så månedene varierer mellom kjøringer). KNOWN før og
    ikke KNOWN etter stemmer; UNKNOWN før, slik en modell med tidligere grense
    ville svart, er en advarsel LAV som trekker som et fingeravtrykk med vekt 1
-   (MIDDELS når referansen svarer KNOWN); KNOWN etter registreres som Info. Den
+   (MIDDELS når referansen svarer KNOWN); KNOWN etter registreres som Info. Svarene er modellens egenrapport om treningsdataene, ikke en test av hva den faktisk vet (en modell kan rett og slett gjette sin egen grense); funnene sier det, beviset deres har `method: self_report`, og vekten blir værende på 1. Prober om daterte, etterprøvbare hendelser er planlagt som oppfølging. Den
    gjentar beviset fra grensesjekken og teller derfor ikke med i samlefunnet.
    Avstandene er første anslag, ennå ikke kalibrert mot ekte modeller
    ([#290](https://github.com/mn567250/ekte/issues/290)). Uten en
@@ -629,12 +632,12 @@ Sammendraget av dommen og begrunnelsen for dimensjonen modellidentitet sier det 
 |  | Den oppgitte kunnskapsgrensen ligger mer enn 12 måneder tidligere, men referansens også: et problem i kunnskapsbasen, ikke bevis mot reléet; ingen trekk. | Info | Ingen fradrag |
 |  | Den oppgitte kunnskapsgrensen avviker med mer enn 6 måneder, men ligger ikke mer enn 12 måneder tidligere: registrert, ikke vurdert. | Info | Ingen fradrag |
 |  | Ikke noe svar i formatet CUTOFF=YYYY-MM å vurdere. | Uavklart | Ingen fradrag |
-| `model_identity.recency` | Hendelser 6 måneder før den oppgitte kunnskapsgrensen er kjent, og de 9 måneder etter er det ikke. | Bestått | Ingen fradrag |
-|  | Hendelser 6 måneder før den oppgitte kunnskapsgrensen er ukjente, slik en modell med tidligere grense ville svart: trekker fra sin vektandel av 100 poeng. | Advarsel · Lav | opptil −25 poeng |
-|  | Hendelser 6 måneder før den oppgitte kunnskapsgrensen er ukjente mens referansen kjenner dem: trekker fra sin vektandel av 100 poeng. | Advarsel · Middels | opptil −25 poeng |
-|  | Hendelser 6 måneder før den oppgitte kunnskapsgrensen er ukjente, men referansen kjenner dem heller ikke: et problem i kunnskapsbasen, ikke bevis mot reléet; ingen trekk. | Info | Ingen fradrag |
-|  | Hendelser 9 måneder etter den oppgitte kunnskapsgrensen oppgis som kjent: registrert, ikke vurdert. | Info | Ingen fradrag |
-|  | Ikke noe KNOWN- eller UNKNOWN-svar å vurdere. | Uavklart | Ingen fradrag |
+| `model_identity.recency` | Egenrapport: modellen sier at treningsdataene dekker hendelser 6 måneder før den oppgitte kunnskapsgrensen og ikke dem 9 måneder etter. | Bestått | Ingen fradrag |
+|  | Egenrapport: modellen sier at treningsdataene ikke dekker hendelser 6 måneder før den oppgitte kunnskapsgrensen, slik en modell med tidligere grense ville svart: trekker fra sin vektandel av 100 poeng. | Advarsel · Lav | opptil −25 poeng |
+|  | Egenrapport: modellen sier at treningsdataene ikke dekker hendelser 6 måneder før den oppgitte kunnskapsgrensen, mens referansen sier at de gjør det: trekker fra sin vektandel av 100 poeng. | Advarsel · Middels | opptil −25 poeng |
+|  | Egenrapport: modellen sier at treningsdataene ikke dekker hendelser 6 måneder før den oppgitte kunnskapsgrensen, men referansen sier det samme: et problem i kunnskapsbasen, ikke bevis mot reléet; ingen trekk. | Info | Ingen fradrag |
+|  | Egenrapport: modellen sier at treningsdataene dekker hendelser 9 måneder etter den oppgitte kunnskapsgrensen: registrert, ikke vurdert. | Info | Ingen fradrag |
+|  | Ingen KNOWN- eller UNKNOWN-egenrapport å vurdere. | Uavklart | Ingen fradrag |
 | `model_identity.fp_aggregate` | To eller flere atferdsfingeravtrykk avvek. | Advarsel · Middels | Ingen fradrag |
 | `model_identity.model_field` | Det gjengitte model-feltet stemte med den forespurte modellen. | Bestått | Ingen fradrag |
 |  | Det gjengitte model-feltet nevner en annen eller mindre modell. | Advarsel · Middels | Ingen fradrag |
@@ -706,6 +709,8 @@ middels. I sammenligningsmodus går nivåene som avvises eller godtas utenfor de
 native protokollen også til referansen, som skiller et relé som dropper et nivå
 fra en begrensning i modellen; en godtatt kontroll går også til referansen.
 
+Uten referanse er et nivå kunnskapsbasen oppgir, og som en vert på denne maskinen eller i et privat nettverk (samme test som `security.tls` bruker) avviser med en 4xx, en begrensning i kjøremiljøet som serverer modellen, for eksempel en lokal server som validerer innsatsen mot sin egen liste: det er informativt og hever verken risikoen eller begrenser poengsummen. Verdiene feilen lister opp, tas vare på som bevis. Verdilisten fra et eksternt endepunkt er ikke slikt bevis, fordi et leverandør-API som serverer en annen modell, lister den modellens verdier på samme måte; der forblir nivået avvist.
+
 | Kontroll | Utfall | Status | Effekt |
 |---|---|---|---|
 | `reasoning_support.control` | Den ugyldige innsatsverdien ble avvist med 4xx mens et nivå kunnskapsbasen oppgir ble godtatt: parameteren når et endepunkt som validerer den; telles ikke. | Info | Telles ikke |
@@ -719,6 +724,7 @@ fra en begrensning i modellen; en godtatt kontroll går også til referansen.
 |  | Et nivå som kunnskapsbasen ikke oppgir, ble avslått med en 4xx. | Bestått | 100 poeng |
 |  | Et nivå kunnskapsbasen ikke oppgir ble avvist, men det ble også hvert nivå den oppgir, så avvisningen kan gjelde forespørselen; telles ikke. | Uavklart · Lav | Telles ikke |
 |  | Et nivå som kunnskapsbasen oppgir, ble avvist med en 4xx, uten referanse å sammenligne med. | Advarsel · Middels | 30 poeng |
+|  | Et nivå som kunnskapsbasen oppgir, ble avvist med en 4xx av en lokal vert eller en vert i et privat nettverk: en begrensning i kjøremiljøet som serverer modellen; telles ikke. | Info | Telles ikke |
 |  | Et nivå som kunnskapsbasen oppgir, ble avvist med en 4xx, mens referansen godtar det. | Ikke bestått · Middels | 15 poeng |
 |  | Et nivå som kunnskapsbasen oppgir, ble også avvist av referansen: en grense i modellen; telles ikke. | Info | Telles ikke |
 |  | Et nivå den oppgitte modellen avviser ble godtatt i to kall, mens den ugyldige verdien ble avvist, på leverandørens native protokoll eller med referansen som avviser det: en annen modell leveres. | Ikke bestått · Høy | 0 poeng |
@@ -826,7 +832,7 @@ egenskapsflagg:
   tokenene kom tilbake: de rapporterte completion-tokenene, ellers et estimat
   fra teksten; for en resonneringsmodell teller resonneringstokenene som
   levert. Kuttet under det begrenser reléet utdataen, og det er ikke bestått.
-  En troverdig lengde er bestått, å stoppe under en firedel av det flagges.
+  En troverdig lengde er bestått, å stoppe under en firedel av det flagges. Et stopp modellen valgte selv (`finish_reason: stop` med en fullstendig avsluttende kommentar etter tellingen, f.eks. «Jeg kan fortsette i en ny melding.») noteres, men telles ikke; bevisene registrerer `ending`, `last_count` og `closing_text`. En ren telling, en som brytes midt i et tall eller en setning, eller enhver annen finish_reason flagges fortsatt.
   Når de rapporterte completion-tokenene og tekstestimatet for en modell uten
   resonnering ligger mer enn 3 ganger fra hverandre, noterer bevisene det
   (fakturering vurderer tellingen).
@@ -876,6 +882,7 @@ regnes den som ikke noe brukbart svar, eller som en begrensning i modellen. En
 |  | Utdataen stoppet før taket ved en troverdig lengde. | Bestått | 90 poeng |
 |  | Utdataen stoppet under en firedel av den forespurte lengden. | Advarsel · Lav | 70 poeng |
 |  | Utdataen stoppet under en firedel av forespørselen til tross for et stort oppgitt maksimum. | Advarsel · Lav | 60 poeng |
+|  | Modellen avsluttet svaret selv (finish_reason stop, en fullstendig avsluttende kommentar etter tellingen) under en fjerdedel av forespørselen. | Info | Telles ikke |
 |  | Ikke noe brukbart svar å vurdere. | Uavklart · Lav | Telles ikke |
 
 ### `vision` — Verifisering av multimodale (syn-)egenskaper
@@ -917,7 +924,14 @@ forsinkelse; begge tas som median per nivå. Effekt: `scales` når median R på
 full må også Spearmans rangkorrelasjon mellom nivårekkefølgen og median R være
 minst 0,6 (nivåene imellom er belegg, ikke vurdert for seg). Svarer færre enn
 tre nivåer på en stige med tre eller flere, rangeres ikke rekkefølgen og
-effekten vurderes ikke; en stige med to nivåer vurderes som i deep. En median R
+effekten vurderes ikke; en stige med to nivåer vurderes som i deep. Effekt og fakturering sammenligner det høyeste og det laveste nivået som svarte
+(minst ett 2xx-svar), i sammenligningsmodus bare nivåer som svarte både på målet og referansen, så
+begge sider vurderes på samme par; ikke endene av stigen: et
+nivå endepunktet avviser, for eksempel et alias for øverste nivå som en lokal
+kjøretid ikke godtar, blir stående i belegget (`failed_levels`, med statuskoder
+og feil), og funnene navngir nivåene som faktisk ble sammenlignet; svarer færre
+enn to nivåer, vurderes ingenting.
+En median R
 under 128 tokener på øverste nivå betyr at gåten ikke krevde resonnering: ikke
 vurdert, aldri flat. Resonnering som vokser uten lengre median for T, vurderes
 ikke: med to prøver per nivå avgjør køjitter tiden, og om tokenene er ekte, er
@@ -940,6 +954,21 @@ vurdert, og taket blir 3 × referansens egen implisitte rate. Belegget viser per
 nivå hver prøves R, T og kilden til R, medianene, forholdet, ρ (full), ΔR, ΔT,
 den implisitte raten og taket med opphav.
 
+`reasoning_effort.none_disables` er valgfri per profil: den vurderes bare når
+profilens `reasoning_control`-blokk oppgir `none_disables: true` (leverandøren
+dokumenterer at nivået `none` slår av resonnering) og `none` er på stigen, ut
+fra stigens egne `none`-prøver, uten ekstra forespørsel. Per prøve er
+resonneringen den største av de rapporterte resonneringstokenene og de synlige
+resonneringstegnene delt på 4 (en prøve uten noen av delene måles ikke); en
+median på høyst 64 tokener er `honoured`, mer er `ignored`, en advarsel:
+endepunktet ignorerer `none` og kan fakturere resonnering som den som kaller
+slo av. Ingen besvart eller målbar `none`-prøve, eller en referanse som også
+resonnerer over 64 tokener med `none` (da er det modellen, ikke reléet, som
+ignorerer det), er ikke vurdert. En profil som utelater feltet (`null`) eller
+setter det til `false` (Inkling, der dokumentasjonen sier at `none` bare styrer
+mot ingen resonnering), får ikke et slikt funn. Terskelen (64) er et ukalibrert
+første anslag.
+
 | Kontroll | Utfall | Status | Effekt |
 |---|---|---|---|
 | `reasoning_effort.effect` (Effekt av resonneringsinnsatsen) | Høyere innsats får modellen til å resonnere mer og bruke lengre tid. | Bestått | 100 poeng |
@@ -950,6 +979,9 @@ den implisitte raten og taket med opphav.
 | `reasoning_effort.billing` | De rapporterte resonneringstokenene vokser ikke raskere enn tiden det tar å produsere dem. | Bestått | 100 poeng |
 |  | Resonneringstokenene vokser uten tiden det tar å produsere dem: den rapporterte bruken er oppblåst. | Ikke bestått · Middels | 30 poeng |
 |  | Ingen rapporterte resonneringstokener eller ingen forskjell mellom innsatsnivåene; telles ikke. | Uavklart · Lav | Telles ikke |
+| `reasoning_effort.none_disables` | Med innsats none resonnerer modellen lite eller ikke i det hele tatt, slik kunnskapsbasen sier. | Bestått | 100 poeng |
+|  | Med innsats none resonnerer modellen fortsatt, selv om kunnskapsbasen sier at none slår av resonnering: endepunktet ignorerer none og kan fakturere resonnering som var slått av. | Advarsel · Middels | 50 poeng |
+|  | Ingen besvart none-prøve med målbar resonnering, eller referansen resonnerer også med none; telles ikke. | Uavklart · Lav | Telles ikke |
 | `reasoning_effort.applicable` | Profilen oppgir ingen resonneringsmodell, så ingen innsatsstige ble sendt. | Info | Telles ikke |
 |  | Kunnskapsbasen har ingen referanse for resonneringskontroll for denne modellen, så ingen innsatsstige ble sendt. | Info | Telles ikke |
 
@@ -1319,6 +1351,8 @@ sier hva som må endres: rette feilene, få reléet til å strømme (eller bruke
 (`--performance-requests`). Testsettet standard sender bare 5 probeforespørsler
 per endepunkt, så jevnheten vurderes i testsettene deep, full og custom.
 
+**Resonneringsmodeller.** En resonneringsmodell kan bruke hele utdatabudsjettet på å tenke, slik at ingen synlige tokens kommer. Når reléet strømmer resonneringen (`reasoning_content`, thinking-blokker, resonneringshendelser fra Responses), er TTFT tiden til første token av begge slag, og dekodingshastigheten teller resonneringstokens (de rapporterte utdatatokens, som inkluderer dem); disse funnene har «(resonnering inkludert)» i tittelen, og `performance.reasoning` sier det. Forespørselspostene beholder TTFT og dekoding bare for innhold, så lagrede kjøringer og diagrammene deres sammenlignes som før. Når resonneringen er skjult og ingen forespørsel fikk et synlig token, vurderes ikke TTFT og dekoding, og funnet nevner budsjettet som må økes (`--performance-max-tokens`). ekte øker aldri budsjettet selv: det er en del av målingen.
+
 | Kontroll | Utfall | Status | Effekt |
 |---|---|---|---|
 | `performance.summary` | Forsinkelse, TTFT og gjennomstrømning ble målt. | Info | Telles ikke |
@@ -1333,11 +1367,13 @@ per endepunkt, så jevnheten vurderes i testsettene deep, full og custom.
 |  | Tiden til første token varierer merkbart (haleforhold høyst 2,5). | Advarsel · Lav | 65 poeng |
 |  | Tiden til første token er ujevn (haleforhold over 2,5). | Ikke bestått · Lav | 40 poeng |
 |  | For få prøver til å vurdere hvor jevn tiden til første token er. | Info | Telles ikke |
+|  | Ikke vurdert: utdatabudsjettet gikk til skjult resonnering før noe synlig token. | Info | Telles ikke |
 | `performance.throughput_consistency` | Gjennomstrømningen er jevn (haleforhold høyst 1,3). | Bestått | 100 poeng |
 |  | Gjennomstrømningen er stabil (haleforhold høyst 1,75). | Bestått | 85 poeng |
 |  | Gjennomstrømningen varierer merkbart (haleforhold høyst 2,5). | Advarsel · Lav | 65 poeng |
 |  | Gjennomstrømningen er ujevn (haleforhold over 2,5). | Ikke bestått · Lav | 40 poeng |
 |  | For få prøver til å vurdere hvor jevn gjennomstrømningen er. | Info | Telles ikke |
+|  | Ikke vurdert: utdatabudsjettet gikk til skjult resonnering før noe synlig token. | Info | Telles ikke |
 | `performance.errors` | Høyst 2 % av probeforespørslene mislyktes. | Bestått | 100 poeng |
 |  | Opptil 10 % av probeforespørslene mislyktes eller fikk tidsavbrudd. | Advarsel · Lav | 80 poeng |
 |  | Mange probeforespørsler mislyktes eller fikk tidsavbrudd. | Ikke bestått · Lav | 50 poeng |
@@ -1350,6 +1386,8 @@ per endepunkt, så jevnheten vurderes i testsettene deep, full og custom.
 |  | Tregere enn referansen (f.eks. lokal eller mindre maskinvare); ikke en feil. | Info | Telles ikke |
 |  | Mye raskere enn referansen (forenlig med en mindre modell). | Advarsel · Lav | 60 poeng |
 | `performance.reasoning` | Modellen bruker skjulte resonneringstokens; TTFT inkluderer tenking. | Info | Telles ikke |
+|  | Modellen strømmer resonneringen sin; TTFT og dekoding teller resonneringstokens. | Info | Telles ikke |
+|  | Utdatabudsjettet gikk til skjult resonnering; TTFT og dekoding ble ikke målt. | Info | Telles ikke |
 | `performance.relay_overhead` | Forsinkelse sammenlignet med den pålitelige referansen (til informasjon). | Info | Telles ikke |
 | `performance.skipped` | Ytelsesproben var slått av. | Info | Telles ikke |
 

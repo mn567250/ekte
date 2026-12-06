@@ -530,6 +530,10 @@
    "Verificação da sequência de paragem não aplicável",
    "A Responses API não tem parâmetro stop; a sequência de paragem não foi verificada nem contada."
   ],
+  "protocol.stop_in_reasoning": [
+   "A sequência de paragem cortou o raciocínio",
+   "Resposta vazia com finish_reason={finish_reason} após {reasoning_chars} caracteres de raciocínio: a sequência de paragem foi aplicada ao raciocínio."
+  ],
   "protocol.shape": [
    "Conformidade da estrutura da resposta",
    "finish_reason={finish_reason}; usage completo: {has_usage}."
@@ -962,6 +966,10 @@
   "reasoning_effort.applicable": [
    "Esforço de raciocínio não aplicável",
    "Nenhuma escala de esforço enviada; a verificação não é contabilizada."
+  ],
+  "reasoning_effort.none_disables": [
+   "Raciocínio com esforço none",
+   "none: {median_reasoning} tokens de raciocínio (limite {threshold}): {outcome}"
   ]
  }
 }

@@ -20,8 +20,10 @@ from ekte.detectors.reasoning_effort import (
     APPLICABLE,
     BILLING,
     EFFECT,
+    NONE,
     SCALE,
     ReasoningEffortDetector,
+    _deltas,
     _judge,
 )
 from ekte.detectors.reasoning_probe import (
@@ -32,13 +34,16 @@ from ekte.detectors.reasoning_probe import (
     EFFECT_MIN_TOP_TOKENS,
     EFFECT_RATIO,
     EFFECT_WEAK_RATIO,
+    NONE_MAX_REASONING_TOKENS,
     TIMING_MIN_TOKENS,
     billing_ceiling,
     judge_billing,
     judge_effect,
+    judge_none,
     ladder,
     make_puzzle,
     median,
+    none_reasoning,
     reasoning_amount,
     spearman,
 )
@@ -225,7 +230,8 @@ def test_thresholds_are_named_and_shared_with_the_timing_check():
 
 
 def _stats(medians: dict[str, float | None]) -> dict[str, dict]:
-    return {lv: {"median_reasoning": m, "median_latency_ms": None if m is None else 1000 + m}
+    return {lv: {"answered": 0 if m is None else 2, "median_reasoning": m,
+                 "median_latency_ms": None if m is None else 1000 + m}
             for lv, m in medians.items()}
 
 
@@ -247,6 +253,27 @@ def test_rank_correlation_needs_three_levels():
     assert _judge(["none", "high"], two, True) == ("scales", {"ratio": 7.5, "rho": None})
 
 
+def test_a_failed_top_level_falls_back_to_the_highest_answering_level():
+    """#392: the contrast is the highest and the lowest level that answered,
+    not the ladder's ends; too few answering levels stay not assessed."""
+    levels = ["none", "minimal", "low", "medium", "high", "xhigh", "max"]
+    # the run from the issue: `max` refused (400) on a local runtime
+    run = _stats({"none": 506, "minimal": 373, "low": 483.5, "medium": 417,
+                  "high": 618.5, "xhigh": 780, "max": None})
+    key, metrics = _judge(levels, run, True)
+    assert metrics == {"ratio": 1.54, "rho": 0.6}
+    assert key == "scales"
+    deltas = _deltas(levels, {lv: {**st, "reported": True} for lv, st in run.items()})
+    assert deltas["delta_reasoning"] == 780 - 506
+    # the lowest level failed too: judged from the next one up
+    no_low = _stats({"low": None, "medium": 200, "high": 1500})
+    assert _judge(["low", "medium", "high"], no_low, False)[1]["ratio"] == 7.5
+    # one level left on deep: nothing to compare
+    key, metrics = _judge(["low", "high"], _stats({"low": 200, "high": None}), False)
+    assert key == "not_assessed" and metrics["reason"] == "too_few_levels"
+    assert _deltas(["low", "high"], _stats({"low": 200, "high": None}))["delta_reasoning"] is None
+
+
 def test_billing_ceiling_sources():
     assert billing_ceiling(None) == (BILLING_CEILING_TPS, "constant")
     assert BILLING_CEILING_TPS == 10000
@@ -266,6 +293,9 @@ def test_the_scale_matches_the_issue_and_nothing_is_high():
         (BILLING, "consistent"): (100.0, Status.PASS, Severity.INFO),
         (BILLING, "phantom"): (30.0, Status.FAIL, Severity.MEDIUM),
         (BILLING, "not_assessed"): (None, Status.INCONCLUSIVE, Severity.LOW),
+        (NONE, "honoured"): (100.0, Status.PASS, Severity.INFO),
+        (NONE, "ignored"): (50.0, Status.WARN, Severity.MEDIUM),
+        (NONE, "not_assessed"): (None, Status.INCONCLUSIVE, Severity.LOW),
         (APPLICABLE, "not_claimed"): (None, Status.INFO, Severity.INFO),
         (APPLICABLE, "no_reference"): (None, Status.INFO, Severity.INFO),
     }
@@ -554,6 +584,77 @@ async def test_failed_samples_leave_it_not_assessed(reasoning_audit_context, rea
     assert all(f.recommendation for f in result.findings)  # what to change
 
 
+@pytest.mark.parametrize("suite", ["deep", "full"])
+async def test_a_refused_top_level_judges_the_highest_answering_level(
+    reasoning_audit_context, reasoning_server, suite
+):
+    """#392: a local runtime that refuses the profile's top level (Inkling's
+    ``max``, a documented alias of ``xhigh``) still gets a verdict over the
+    levels that answered; the refusal stays in the evidence."""
+    ctx = reasoning_audit_context
+    ctx.options.suite = suite
+    _use(ctx, reasoning_server, efforts=["low", "medium", "high", "xhigh", "max"],
+         default="high")
+    reasoning_server.reasoning_efforts = ["low", "medium", "high", "xhigh"]  # max → 400
+    result = await _run(ctx)
+    assert _keys(result) == ("scales", "consistent")
+    top = "xhigh" if suite == "full" else "high"
+    effect = _finding(result, EFFECT)
+    assert effect.subject == top and effect.summary.startswith(f"{top} vs low:")
+    assert _finding(result, BILLING).summary.startswith(f"{top} vs low:")
+    assert effect.recommendation is None
+    ev = effect.evidence
+    assert ev["top"] == top and ev["lowest"] == "low"
+    if suite == "full":
+        assert ev["levels"][-1] == "max"
+        (failed,) = ev["failed_levels"]
+        assert failed["level"] == "max" and failed["status_codes"] == [400, 400]
+        assert failed["error"]
+        assert result.evidence["failed_levels"] == ev["failed_levels"]
+    else:
+        assert ev["failed_levels"] == []
+
+
+async def test_a_refused_top_level_on_the_baseline_falls_back_too(
+    reasoning_audit_context, reasoning_server, virtual_clock
+):
+    ctx = reasoning_audit_context
+    ctx.options.suite = "full"
+    _use(ctx, reasoning_server, efforts=["low", "medium", "high", "max"], default="high")
+    reasoning_server.strip_effort = True
+    base = MockServer.for_reasoning(reasoning_control(efforts=["low", "medium", "high"]))
+    result = await _with_baseline(ctx, base)  # the baseline refuses max
+    assert _keys(result)[0] == "ignored_by_relay"
+    b = _finding(result, EFFECT).evidence["baseline"]
+    assert b["effect"] == "scales" and b["top"] == "high"
+    assert [f["level"] for f in b["failed_levels"]] == ["max"]
+    assert _finding(result, EFFECT).evidence["failed_levels"] == []
+    assert _finding(result, EFFECT).evidence["shared_levels"] == ["low", "medium", "high"]
+
+
+async def test_compare_mode_judges_both_sides_over_the_same_levels(
+    reasoning_audit_context, reasoning_server, virtual_clock
+):
+    """#392: the target refuses ``max``, the baseline answers it: both sides
+    are judged over the levels that answered on both, so the baseline's
+    verdict compares like with like."""
+    ctx = reasoning_audit_context
+    ctx.options.suite = "full"
+    _use(ctx, reasoning_server, efforts=["low", "medium", "high", "max"], default="high")
+    reasoning_server.reasoning_efforts = ["low", "medium", "high"]  # target: max → 400
+    base = MockServer.for_reasoning(
+        reasoning_control(efforts=["low", "medium", "high", "max"], default="high"))
+    result = await _with_baseline(ctx, base)
+    assert _keys(result) == ("scales", "consistent") and result.baseline_compared
+    ev = _finding(result, EFFECT).evidence
+    assert ev["shared_levels"] == ["low", "medium", "high"]
+    assert (ev["lowest"], ev["top"]) == ("low", "high")
+    assert (ev["baseline"]["lowest"], ev["baseline"]["top"]) == ("low", "high")
+    assert [f["level"] for f in ev["failed_levels"]] == ["max"]  # target side
+    assert ev["baseline"]["failed_levels"] == []  # baseline side
+    assert _sent(base).count("max") == 2  # the baseline answered it
+
+
 async def test_a_single_level_sends_nothing(reasoning_audit_context, reasoning_server):
     ctx = reasoning_audit_context
     for suite in ("deep", "full"):
@@ -605,3 +706,117 @@ def test_selected_in_deep_full_and_custom_capability_only():
     for suite in ("smoke", "standard"):
         assert "reasoning_effort" not in _ids(suite)
     assert ReasoningEffortDetector.cost_hint == 14
+
+
+# --------------------------------------------------------------------------- #
+# none switches reasoning off (#398): opt-in per profile, no extra request
+# --------------------------------------------------------------------------- #
+def test_none_reasoning_per_sample():
+    reasoning = {"completion_tokens": 600, "completion_tokens_details": {"reasoning_tokens": 506}}
+    assert none_reasoning(_o(usage=reasoning)) == 506
+    zero = {"completion_tokens": 10, "completion_tokens_details": {"reasoning_tokens": 0}}
+    assert none_reasoning(_o(usage=zero)) == 0
+    assert none_reasoning(_o(usage=zero, chars=2000)) == 500  # visible text wins over a 0
+    assert none_reasoning(_o(chars=400)) == 100
+    # hidden and unitemized: the output-minus-visible estimate is too coarse
+    assert none_reasoning(_o(usage={"completion_tokens": 600})) is None
+    assert none_reasoning(_o(status=503)) is None
+
+
+@pytest.mark.parametrize(
+    ("amounts", "baseline", "expected"),
+    [
+        ([0, 0], None, ("honoured", 0)),
+        ([NONE_MAX_REASONING_TOKENS, NONE_MAX_REASONING_TOKENS], None,
+         ("honoured", NONE_MAX_REASONING_TOKENS)),
+        ([NONE_MAX_REASONING_TOKENS + 1] * 2, None, ("ignored", NONE_MAX_REASONING_TOKENS + 1)),
+        ([506, 506], None, ("ignored", 506)),
+        ([506, None], None, ("ignored", 506)),
+        ([None, None], None, ("not_assessed", None)),
+        ([], None, ("not_assessed", None)),
+        ([506, 506], [0, 0], ("ignored", 506)),  # the vendor's own API honours it
+        ([506, 506], [480, 520], ("not_assessed", 506)),  # the model, not the relay
+        ([506, 506], [None], ("ignored", 506)),
+    ],
+)
+def test_judge_none(amounts, baseline, expected):
+    assert judge_none(amounts, baseline) == expected
+
+
+def _none_profile(ctx: AuditContext, server: MockServer, none_disables: bool | None,
+                  none_tokens: int) -> None:
+    _use(ctx, server, efforts=["none", "low", "high"], default="low",
+         none_disables=none_disables)
+    server.reasoning_tokens_by_effort = {**server.reasoning_tokens_by_effort,
+                                         "none": none_tokens}
+
+
+def _none_finding(result: DetectorResult):
+    return next((f for f in result.findings if f.id == NONE), None)
+
+
+async def test_none_honoured_from_the_sweep_samples(reasoning_audit_context, reasoning_server):
+    ctx = reasoning_audit_context
+    _none_profile(ctx, reasoning_server, True, 0)
+    result = await _run(ctx)
+    f = _none_finding(result)
+    assert f is not None and f.outcome == "honoured" and f.status == Status.PASS
+    assert f.evidence["median_reasoning"] == 0 and f.evidence["per_sample"] == [0, 0]
+    assert f.evidence["threshold"] == NONE_MAX_REASONING_TOKENS
+    # no extra request: the effect sweep's own none samples
+    assert _sent(reasoning_server) == ["none", "high", "none", "high"]
+    assert result.evidence["calls"] == 4 and result.evidence["none_disables"] is True
+
+
+@pytest.mark.parametrize("suite", ["deep", "full"])
+async def test_none_ignored_warns_medium(reasoning_audit_context, reasoning_server, suite):
+    # the issue: ~506 reasoning tokens at none
+    ctx = reasoning_audit_context
+    ctx.options.suite = suite
+    _none_profile(ctx, reasoning_server, True, 506)
+    result = await _run(ctx)
+    f = _none_finding(result)
+    assert f is not None and f.outcome == "ignored"
+    assert f.status == Status.WARN and f.severity == Severity.MEDIUM and f.score == 50.0
+    assert f.evidence["median_reasoning"] == 506
+    assert f.recommendation and "none" in f.summary
+    assert result.status == Status.WARN
+    assert _sent(reasoning_server).count("none") == 2
+
+
+@pytest.mark.parametrize("asserted", [None, False])
+async def test_none_is_not_judged_unless_the_profile_asserts_it(
+    reasoning_audit_context, reasoning_server, asserted
+):
+    # Inkling documents that none only steers toward no reasoning (false);
+    # a profile that says nothing (null) is not judged either
+    ctx = reasoning_audit_context
+    _none_profile(ctx, reasoning_server, asserted, 506)
+    result = await _run(ctx)
+    assert _none_finding(result) is None
+    assert result.evidence["none_disables"] is asserted
+    assert len(_sent(reasoning_server)) == 4
+
+
+async def test_a_refused_none_is_not_assessed(reasoning_audit_context, reasoning_server):
+    ctx = reasoning_audit_context
+    _none_profile(ctx, reasoning_server, True, 0)
+    reasoning_server.reasoning_efforts = ["low", "high"]  # none → 400
+    result = await _run(ctx)
+    f = _none_finding(result)
+    assert f is not None and f.outcome == "not_assessed" and f.score is None
+    assert f.evidence["reason"] == "no_answer" and f.recommendation
+
+
+async def test_a_baseline_that_reasons_at_none_too_is_not_assessed(
+    reasoning_audit_context, reasoning_server, virtual_clock
+):
+    ctx = reasoning_audit_context
+    _none_profile(ctx, reasoning_server, True, 506)
+    base = MockServer.for_reasoning(ctx.profile.model.reasoning_control)
+    base.reasoning_tokens_by_effort = {**base.reasoning_tokens_by_effort, "none": 500}
+    result = await _with_baseline(ctx, base)
+    f = _none_finding(result)
+    assert f is not None and f.outcome == "not_assessed"
+    assert f.evidence["reason"] == "baseline_reasons"
+    assert f.evidence["baseline_median_reasoning"] == 500

@@ -156,12 +156,6 @@
   "The reported knowledge cutoff is more than 12 months earlier while the baseline's is consistent: deducts its weight share of 100 points.": "自报的知识截止日期早 12 个月以上，而基准的一致：按其权重占比从 100 分中扣分。",
   "The reported knowledge cutoff is more than 12 months earlier, but so is the baseline's: a knowledge-base problem, not relay evidence; no deduction.": "自报的知识截止日期早 12 个月以上，但基准的同样如此：属于知识库问题，并非中转站的证据；不扣分。",
   "The reported knowledge cutoff is off by more than 6 months, but not more than 12 months earlier: recorded, not judged.": "自报的知识截止日期相差超过 6 个月，但并未早 12 个月以上：仅记录，不评判。",
-  "Events 6 months before the claimed cutoff are known and those 9 months after it are not.": "已知声称截止日期前 6 个月的事件，且不知道截止日期后 9 个月的事件。",
-  "Events 6 months before the claimed cutoff are unknown, as an earlier-cutoff model would answer: deducts its weight share of 100 points.": "不知道声称截止日期前 6 个月的事件，正如截止日期更早的模型会回答的那样：按权重占比扣除 100 分中的相应分数。",
-  "Events 6 months before the claimed cutoff are unknown while the baseline knows them: deducts its weight share of 100 points.": "不知道声称截止日期前 6 个月的事件，而基线知道：按权重占比扣除 100 分中的相应分数。",
-  "Events 6 months before the claimed cutoff are unknown, but the baseline does not know them either: a knowledge-base problem, not relay evidence; no deduction.": "不知道声称截止日期前 6 个月的事件，但基线也不知道：这是知识库的问题，不是针对中转站的证据；不扣分。",
-  "Events 9 months after the claimed cutoff are claimed as known: recorded, not judged.": "声称知道截止日期后 9 个月的事件：仅记录，不评判。",
-  "No KNOWN or UNKNOWN answer to judge by.": "没有可供评判的 KNOWN 或 UNKNOWN 回答。",
   "No answer in the CUTOFF=YYYY-MM format to judge by.": "没有 CUTOFF=YYYY-MM 格式的回答可供评判。",
   "No check could tell the claimed model from other models of its vendor and no baseline or judge was used: the vendor is consistent, the specific model was not verified.": "没有任何检查能把所声明模型与同厂商的其他模型区分开，且未使用基准或评审模型：厂商一致，但具体模型未经验证。"
  }

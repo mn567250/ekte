@@ -156,23 +156,27 @@ SCALE = DeductionScale(
     outcome("model_identity.cutoff", "inconclusive", None, Status.INCONCLUSIVE,
             label="No answer in the CUTOFF=YYYY-MM format to judge by."),
     outcome("model_identity.recency", "consistent", None, Status.PASS,
-            label="Events 6 months before the claimed cutoff are known and those 9 months after "
-                  "it are not."),
+            label="Self-report: the model says its training data covers events 6 months before "
+                  "the claimed cutoff and not those 9 months after it."),
     outcome("model_identity.recency", "earlier", None, Status.WARN, Severity.LOW,
             max_deduction=_MAX_FP_DEDUCTION,
-            label="Events 6 months before the claimed cutoff are unknown, as an earlier-cutoff "
-                  "model would answer: deducts its weight share of 100 points."),
+            label="Self-report: the model says its training data does not cover events 6 months "
+                  "before the claimed cutoff, as an earlier-cutoff model would answer: deducts its "
+                  "weight share of 100 points."),
     outcome("model_identity.recency", "corroborated", None, Status.WARN, Severity.MEDIUM,
             max_deduction=_MAX_FP_DEDUCTION,
-            label="Events 6 months before the claimed cutoff are unknown while the baseline knows "
-                  "them: deducts its weight share of 100 points."),
+            label="Self-report: the model says its training data does not cover events 6 months "
+                  "before the claimed cutoff while the baseline says it does: deducts its weight "
+                  "share of 100 points."),
     outcome("model_identity.recency", "baseline_also_diverged", None, Status.INFO,
-            label="Events 6 months before the claimed cutoff are unknown, but the baseline does "
-                  "not know them either: a knowledge-base problem, not relay evidence; no deduction."),
+            label="Self-report: the model says its training data does not cover events 6 months "
+                  "before the claimed cutoff, but the baseline says so too: a knowledge-base "
+                  "problem, not relay evidence; no deduction."),
     outcome("model_identity.recency", "claims_later", None, Status.INFO,
-            label="Events 9 months after the claimed cutoff are claimed as known: recorded, not judged."),
+            label="Self-report: the model says its training data covers events 9 months after "
+                  "the claimed cutoff: recorded, not judged."),
     outcome("model_identity.recency", "inconclusive", None, Status.INCONCLUSIVE,
-            label="No KNOWN or UNKNOWN answer to judge by."),
+            label="No KNOWN or UNKNOWN self-report to judge by."),
     outcome("model_identity.fp_aggregate", "diverged", None, Status.WARN, Severity.MEDIUM,
             label="Two or more behavioral fingerprints diverged."),
     outcome("model_identity.model_field", "consistent", None, Status.PASS,
@@ -830,6 +834,9 @@ class ModelIdentityDetector(Detector):
         key = recency_verdict(before, after)
         label = {True: "KNOWN", False: "UNKNOWN", None: None}
         evidence: dict = {
+            # What the model says about its training data, not a test of
+            # what it knows (#400).
+            "method": "self_report",
             "claimed_cutoff": _ym(claimed),
             "before_month": _ym(months[0]),
             "after_month": _ym(months[1]),
@@ -853,10 +860,11 @@ class ModelIdentityDetector(Detector):
                     "inconclusive",
                     recommendation=None if first.ok else advice.failure_advice(first),
                     calls=calls,
-                    title="Knowledge recency not reported",
+                    title="Self-reported knowledge recency not given",
                     summary=(
                         (None if first.ok else first.error_message)
-                        or "The answers named neither KNOWN nor UNKNOWN for both months; not judged."
+                        or "The answers named neither KNOWN nor UNKNOWN for both months, so there "
+                        "is no self-report about the training data to judge."
                     ),
                     evidence=evidence,
                 )
@@ -868,10 +876,11 @@ class ModelIdentityDetector(Detector):
                     "model_identity.recency",
                     "consistent",
                     calls=calls,
-                    title="Knowledge recency consistent",
+                    title="Self-reported knowledge recency consistent",
                     summary=(
-                        f"Events of {before_text} are known and those of {after_text} are not, "
-                        f"as fits the claimed model's cutoff ({claimed_text})."
+                        f"The model says its training data covers {before_text} and not "
+                        f"{after_text}, as fits the claimed model's cutoff ({claimed_text}). This "
+                        "is a self-report, not a test of what it knows."
                     ),
                     evidence=evidence,
                 )
@@ -882,11 +891,12 @@ class ModelIdentityDetector(Detector):
                 SCALE.finding(
                     "model_identity.recency",
                     "claims_later",
+                    recommendation=advice.RECENCY_SELF_REPORT,
                     calls=calls,
-                    title="Knowledge recency claimed past the cutoff",
+                    title="Self-reported knowledge recency past the cutoff",
                     summary=(
-                        f"Events of {after_text} are claimed as known, after the claimed model's "
-                        f"cutoff ({claimed_text}); recorded, not judged."
+                        f"The model says its training data covers {after_text}, after the claimed "
+                        f"model's cutoff ({claimed_text}); a self-report, recorded, not judged."
                     ),
                     evidence=evidence,
                 )
@@ -901,11 +911,11 @@ class ModelIdentityDetector(Detector):
                     "baseline_also_diverged",
                     recommendation=advice.KB_PROBE_DIVERGES_ON_BASELINE,
                     calls=calls,
-                    title="Knowledge recency earlier on the baseline too",
+                    title="Self-reported knowledge recency earlier on the baseline too",
                     summary=(
-                        f"Target and baseline both answer UNKNOWN for {before_text}, before the "
-                        f"claimed model's cutoff ({claimed_text}); a knowledge-base problem, not "
-                        "relay evidence."
+                        f"Target and baseline both self-report that their training data does not "
+                        f"cover {before_text}, before the claimed model's cutoff ({claimed_text}); "
+                        "a knowledge-base problem, not relay evidence."
                     ),
                     evidence={**evidence, "baseline_also_diverged": True},
                 )
@@ -921,17 +931,20 @@ class ModelIdentityDetector(Detector):
             SCALE.finding(
                 "model_identity.recency",
                 "corroborated" if corroborated else "earlier",
+                recommendation=advice.RECENCY_SELF_REPORT,
                 calls=calls,
                 deduction=tally.deduction(_RECENCY_WEIGHT),
                 title=(
-                    "Knowledge recency earlier than the claimed model's, baseline consistent"
+                    "Self-reported knowledge recency earlier than the claimed model's, baseline consistent"
                     if corroborated
-                    else "Knowledge recency earlier than the claimed model's"
+                    else "Self-reported knowledge recency earlier than the claimed model's"
                 ),
                 summary=(
-                    f"Events of {before_text}, before the claimed model's cutoff ({claimed_text}), "
-                    "are answered UNKNOWN, as an earlier-cutoff model would answer."
-                    + (" The baseline knows them." if corroborated else "")
+                    f"The model says its training data does not cover {before_text}, before the "
+                    f"claimed model's cutoff ({claimed_text}), as an earlier-cutoff model would "
+                    "answer. This is a self-report, not a test of what it knows, so it is weak "
+                    "evidence."
+                    + (" The baseline says its training data does cover it." if corroborated else "")
                 ),
                 evidence={**evidence, "signal": _RECENCY_SIGNAL, "weight": _RECENCY_WEIGHT},
             )

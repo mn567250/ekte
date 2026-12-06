@@ -385,6 +385,45 @@ BILLING_CEILING_TPS = 10000.0
 # need at the ceiling must exceed the extra time spent by more than this, or by
 # more than the spread between a level's samples when that is larger.
 BILLING_NOISE_FLOOR_MS = 1000.0
+# ``none`` switches reasoning off (#398): a profile that asserts it
+# (``reasoning_control.none_disables``) must reason no more than this at
+# ``none`` (median over the sweep's ``none`` samples, reported reasoning tokens
+# or visible reasoning characters / 4). Room for an empty think block or a
+# one-line preamble; the run that found #398 reasoned ~506 tokens at none.
+NONE_MAX_REASONING_TOKENS = 64
+
+
+def none_reasoning(o: CompletionOutcome) -> float | None:
+    """Reasoning at ``none`` for one sample: the larger of the reported
+    reasoning tokens and the visible reasoning characters / 4; ``None`` when
+    the sample failed or neither is there (hidden, unreported reasoning: the
+    output-minus-visible estimate is too coarse for a threshold this small)."""
+    if not o.ok:
+        return None
+    reported = reported_reasoning_tokens(o)
+    chars = o.reasoning_chars / CHARS_PER_TOKEN if o.reasoning_chars else None
+    if reported is None and chars is None:
+        return None
+    return max(float(reported or 0), chars or 0.0)
+
+
+def judge_none(amounts: list[float | None], baseline: list[float | None] | None = None
+               ) -> tuple[str, float | None]:
+    """(outcome, median) of the ``none`` check (#398): ``honoured`` when the
+    median reasoning at ``none`` is at most :data:`NONE_MAX_REASONING_TOKENS`,
+    ``ignored`` above it, ``not_assessed`` when no sample is measurable or a
+    baseline (the vendor's own API) reasons at ``none`` too: then the model,
+    not the relay, ignores it."""
+    m = median([a for a in amounts if a is not None])
+    if m is None:
+        return "not_assessed", None
+    if m <= NONE_MAX_REASONING_TOKENS:
+        return "honoured", m
+    if baseline is not None:
+        b = median([a for a in baseline if a is not None])
+        if b is not None and b > NONE_MAX_REASONING_TOKENS:
+            return "not_assessed", m
+    return "ignored", m
 
 
 def supported_levels(control: ReasoningControl) -> list[str]:

@@ -13,6 +13,14 @@
   master key that decrypts them is never written to the data directory (you
   keep it, see [Monitoring](monitoring.md)). Either way a copy of the directory
   reveals no API key. The directory is owner-only all the same.
+- **Redaction.** Everything ekte stores from a run (reports, history, evidence
+  files) goes through one scrubber first. It removes your API keys, other
+  secret-looking keys (`sk-…`, `AIza…`, `Bearer …`) and the sensitive headers,
+  and it shortens home-directory paths that name a user (`/Users/<name>/`,
+  `/home/<name>/`, `/var/home/<name>/`, `C:\Users\<name>\`, also JSON-escaped) to `~/`, so an
+  upstream error with a traceback from a local server does not reveal your user
+  name. This applies to error messages, raw error bodies and the evidence
+  file's request and response bodies and errors alike.
 - **Data directory.** `~/.ekte` (or `EKTE_DATA_DIR`), created `0700` with `0600`
   files: `history.db` (audit history), `watches.db` (monitors; their keys only
   if you chose to store them, encrypted) and `kb.db` (your knowledge-base entries). Delete the directory to
@@ -30,7 +38,8 @@
   finding can be checked against exactly what was sent and received. Your API
   keys, `--header` values, `Authorization`, cookies and the other sensitive
   headers are removed before anything is written; prompts and answers are kept
-  as they were. Deleting a run deletes its file. Switch it off per run (the
+  as they were, except that API keys and the user names in home-directory
+  paths are removed (see Redaction above). Deleting a run deletes its file. Switch it off per run (the
   audit form's **Raw requests/responses** setting, or `"evidence": false` in
   `POST /api/v1/jobs`), per monitor, or for the whole server
   (`ekte serve --no-evidence`, `EKTE_NO_EVIDENCE=1`). `ekte check`, `compare`,

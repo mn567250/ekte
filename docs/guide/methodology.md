@@ -329,6 +329,8 @@ a deliberately invalid request (empty `messages`) that must be rejected with a
 parameter, so against a Responses API target the stop probe is not sent and the
 check is noted as not applicable (not counted) instead of blaming the relay.
 
+When the answer is empty, `finish_reason` is `stop` and the response carried reasoning, the runtime applied the stop sequence to the reasoning: the model quoted the stop word while planning and the response ended there. That is reported as its own outcome (warning, low) with the last 160 characters of the reasoning as evidence (home-directory user names removed), not as an inconclusive check. The probe is not repeated: any prompt that makes the model print the stop word also makes a reasoning model think it.
+
 | Check | Outcome | Status | Effect |
 |---|---|---|---|
 | `protocol.multi_turn` | The color from an earlier turn was recalled. | Pass | 100 pts |
@@ -337,6 +339,7 @@ check is noted as not applicable (not counted) instead of blaming the relay.
 | `protocol.stop` | Output stopped at the stop sequence. | Pass | 100 pts |
 |  | Stop handling could not be confirmed from the text. | Warning · Low | 70 pts |
 |  | Text after the stop sequence was returned. | Warning · Low | 60 pts |
+|  | The stop sequence ended the reasoning, so no answer was returned. | Warning · Low | 70 pts |
 |  | No usable response to judge by. | Inconclusive · Low | Not counted |
 |  | The Responses API has no stop parameter; not checked, not counted. | Info | Not counted |
 | `protocol.error_schema` | Rejected with a 4xx and an OpenAI-style error body. | Pass | 100 pts |
@@ -568,7 +571,7 @@ hold for every model of the vendor, and a same-vendor cutoff is often shared.
    between runs). KNOWN before and not KNOWN after is consistent; UNKNOWN
    before, as an earlier-cutoff model would answer, is a LOW warning that
    deducts like a fingerprint of weight 1 (MEDIUM when the baseline answers
-   KNOWN); KNOWN after is recorded as Info. It repeats the cutoff check's
+   KNOWN); KNOWN after is recorded as Info. The answers are the model's self-report about its training data, not a test of what it actually knows (a model may simply guess its own cutoff), so the findings say so, their evidence carries `method: self_report` and the weight stays at 1; probes about dated, verifiable events are a planned follow-up. It repeats the cutoff check's
    evidence, so it does not count toward the aggregate. The offsets are
    first-estimate defaults, not yet calibrated against genuine models
    ([#290](https://github.com/mn567250/ekte/issues/290)). Without a cutoff
@@ -620,12 +623,12 @@ The verdict summary and the model identity dimension's reason say so as well.
 |  | The reported knowledge cutoff is more than 12 months earlier, but so is the baseline's: a knowledge-base problem, not relay evidence; no deduction. | Info | No deduction |
 |  | The reported knowledge cutoff is off by more than 6 months, but not more than 12 months earlier: recorded, not judged. | Info | No deduction |
 |  | No answer in the CUTOFF=YYYY-MM format to judge by. | Inconclusive | No deduction |
-| `model_identity.recency` | Events 6 months before the claimed cutoff are known and those 9 months after it are not. | Pass | No deduction |
-|  | Events 6 months before the claimed cutoff are unknown, as an earlier-cutoff model would answer: deducts its weight share of 100 points. | Warning · Low | up to −25 pts |
-|  | Events 6 months before the claimed cutoff are unknown while the baseline knows them: deducts its weight share of 100 points. | Warning · Medium | up to −25 pts |
-|  | Events 6 months before the claimed cutoff are unknown, but the baseline does not know them either: a knowledge-base problem, not relay evidence; no deduction. | Info | No deduction |
-|  | Events 9 months after the claimed cutoff are claimed as known: recorded, not judged. | Info | No deduction |
-|  | No KNOWN or UNKNOWN answer to judge by. | Inconclusive | No deduction |
+| `model_identity.recency` | Self-report: the model says its training data covers events 6 months before the claimed cutoff and not those 9 months after it. | Pass | No deduction |
+|  | Self-report: the model says its training data does not cover events 6 months before the claimed cutoff, as an earlier-cutoff model would answer: deducts its weight share of 100 points. | Warning · Low | up to −25 pts |
+|  | Self-report: the model says its training data does not cover events 6 months before the claimed cutoff while the baseline says it does: deducts its weight share of 100 points. | Warning · Medium | up to −25 pts |
+|  | Self-report: the model says its training data does not cover events 6 months before the claimed cutoff, but the baseline says so too: a knowledge-base problem, not relay evidence; no deduction. | Info | No deduction |
+|  | Self-report: the model says its training data covers events 9 months after the claimed cutoff: recorded, not judged. | Info | No deduction |
+|  | No KNOWN or UNKNOWN self-report to judge by. | Inconclusive | No deduction |
 | `model_identity.fp_aggregate` | Two or more behavioral fingerprints diverged. | Warning · Medium | No deduction |
 | `model_identity.model_field` | The echoed model field matched the requested model. | Pass | No deduction |
 |  | The echoed model field names a different or smaller model. | Warning · Medium | No deduction |
@@ -698,6 +701,8 @@ In compare mode, the levels that are rejected or accepted off the native
 protocol go to the baseline too, which tells a relay that drops a level from a
 limit of the model; an accepted control goes to the baseline as well.
 
+Without a baseline, a level the knowledge base lists that is refused with a 4xx by a host on this machine or a private network (the test `security.tls` uses) is a limit of the serving runtime, for example a local server that validates the effort against its own list: it is informational and does not raise the risk or cap the score. The values the error lists, when it lists them, are kept as evidence. A remote endpoint's list of values is no such evidence, since a vendor API serving another model lists that model's values the same way, so there the level stays rejected.
+
 | Check | Outcome | Status | Effect |
 |---|---|---|---|
 | `reasoning_support.control` | The invalid effort value was rejected with a 4xx while a level the knowledge base lists was accepted: the parameter reaches a validating endpoint; not counted. | Info | Not counted |
@@ -711,6 +716,7 @@ limit of the model; an accepted control goes to the baseline as well.
 |  | A level the knowledge base does not list was refused with a 4xx. | Pass | 100 pts |
 |  | A level the knowledge base does not list was refused, but so was every level it lists, so the refusal may concern the request; not counted. | Inconclusive · Low | Not counted |
 |  | A level the knowledge base lists was rejected with a 4xx, with no baseline to compare. | Warning · Medium | 30 pts |
+|  | A level the knowledge base lists was rejected with a 4xx by a local or private-network host: a limit of the serving runtime; not counted. | Info | Not counted |
 |  | A level the knowledge base lists was rejected with a 4xx, while the baseline accepts it. | Fail · Medium | 15 pts |
 |  | A level the knowledge base lists was rejected by the baseline too: a limit of the model; not counted. | Info | Not counted |
 |  | A level the claimed model refuses was accepted on two calls, while the invalid value was rejected, on the vendor's native protocol or with the baseline refusing it: another model is served. | Fail · High | 0 pts |
@@ -817,7 +823,7 @@ profile's capability flags:
   requested tokens came back: the reported completion tokens, else an estimate
   from the text, with a reasoning model's reasoning tokens counted as delivered.
   Cut off below that, the relay clamps the output, which fails. A plausible
-  length passes, stopping below a quarter of it is flagged. When the reported
+  length passes, stopping below a quarter of it is flagged. A stop the model chose itself (`finish_reason: stop` with a complete closing remark after the count, e.g. "I can continue in another message.") is noted but not counted: the evidence records `ending`, `last_count` and `closing_text`. A bare count, one that breaks off mid-number or mid-sentence, or any other finish reason is still flagged. When the reported
   completion tokens and the text estimate of a non-reasoning model are more
   than 3x apart, the evidence notes it (billing judges the count).
 
@@ -866,6 +872,7 @@ feature nobody claims is noted but not counted.
 |  | Output stopped before the cap at a plausible length. | Pass | 90 pts |
 |  | Output stopped below a quarter of the requested length. | Warning · Low | 70 pts |
 |  | Output stopped below a quarter of the request despite a large claimed maximum. | Warning · Low | 60 pts |
+|  | The model ended the answer itself (finish_reason stop, a complete closing remark after the count) below a quarter of the request. | Info | Not counted |
 |  | No usable response to judge by. | Inconclusive · Low | Not counted |
 
 ### `vision` — Multimodal (vision) capability verification
@@ -907,8 +914,15 @@ median T is longer; in full the Spearman rank correlation between level order
 and median R must also be at least 0.6 (the levels in between are evidence, not
 scored on their own). With fewer than three levels answered on a ladder of three
 or more, the order is not ranked and the effect is not assessed; a two-level
-ladder is judged as in deep. A median R below 128 tokens at the top level means
-the puzzle needed no reasoning: not assessed, never flat. Reasoning that grows
+ladder is judged as in deep. Effect and billing compare the highest and the
+lowest level that answered (at least one 2xx sample), in compare mode the
+levels that answered on both the target and the baseline, so both sides are
+judged over the same pair; not the ladder's ends: a level the endpoint refuses,
+such as a top-level alias a local runtime does not accept, stays in the
+evidence (`failed_levels`, per side, with its status codes and error) and the findings name the
+levels actually compared; with fewer than two answering levels nothing is
+assessed. A median R below 128 tokens at the top level means the puzzle needed
+no reasoning: not assessed, never flat. Reasoning that grows
 without a longer median T is not assessed: with two samples per level, queueing
 jitter decides the time, and whether the tokens are real is the billing check's
 question. Without a scaling baseline, `flat` and `weak` need a median R of at
@@ -930,6 +944,20 @@ implied rate. The evidence lists per level each sample's R, T and R source, the
 medians, the ratio, ρ (full), ΔR, ΔT, the implied rate and the ceiling with its
 source.
 
+`reasoning_effort.none_disables` is opt-in per profile: it is judged only when
+the profile's `reasoning_control` asserts `none_disables: true` (the vendor
+documents that the level `none` switches reasoning off) and `none` is on the
+ladder, from the sweep's own `none` samples, with no extra request. Per sample
+the reasoning is the larger of the reported reasoning tokens and the visible
+reasoning characters divided by 4 (a sample with neither is not measured); a
+median of at most 64 tokens is `honoured`, more is `ignored`, a warning: the
+endpoint ignores `none` and may bill reasoning the caller switched off. No
+answered or measurable `none` sample, or a baseline that also reasons above 64
+tokens at `none` (then the model, not the relay, ignores it), is not assessed.
+A profile that leaves the field out (`null`) or sets it to `false` (Inkling,
+whose documentation says `none` only steers toward no reasoning) gets no such
+finding. The threshold (64) is an uncalibrated first estimate.
+
 | Check | Outcome | Status | Effect |
 |---|---|---|---|
 | `reasoning_effort.effect` (Reasoning effort effect) | Higher effort makes the model reason more and take longer. | Pass | 100 pts |
@@ -940,6 +968,9 @@ source.
 | `reasoning_effort.billing` | The reported reasoning tokens grow no faster than the time to produce them. | Pass | 100 pts |
 |  | Reasoning tokens grow without the time to produce them: the reported usage is padded. | Fail · Medium | 30 pts |
 |  | No reported reasoning tokens or no contrast between effort levels; not counted. | Inconclusive · Low | Not counted |
+| `reasoning_effort.none_disables` | At effort none the model reasons little or not at all, as the knowledge base says it should. | Pass | 100 pts |
+|  | At effort none the model still reasons, although the knowledge base says none switches reasoning off: the endpoint ignores none and may bill reasoning that was switched off. | Warning · Medium | 50 pts |
+|  | No answered none sample with measurable reasoning, or the baseline reasons at none too; not counted. | Inconclusive · Low | Not counted |
 | `reasoning_effort.applicable` | The profile does not claim a reasoning model, so no effort ladder was sent. | Info | Not counted |
 |  | The knowledge base has no reasoning control reference for this model, so no effort ladder was sent. | Info | Not counted |
 
@@ -1301,6 +1332,8 @@ change: fix the failures, make the relay stream (or use
 The standard suite sends only 5 probe requests per endpoint, so consistency is
 judged on the deep, full and custom suites.
 
+**Reasoning models.** A reasoning model can spend the whole output budget on thinking, so no visible token arrives. When the relay streams the reasoning (`reasoning_content`, thinking blocks, Responses reasoning events), TTFT is the time to the first token of either kind and the decode rate counts the reasoning tokens (the reported output tokens, which include them); those findings are titled "(reasoning included)" and `performance.reasoning` says so. The request records keep content-only TTFT and decode values, so stored runs and their charts compare as before. When the reasoning is hidden and no request got a visible token, TTFT and decode are not assessed and the finding names the budget to raise (`--performance-max-tokens`). ekte never raises the budget by itself: it is part of the measurement.
+
 | Check | Outcome | Status | Effect |
 |---|---|---|---|
 | `performance.summary` | Latency, TTFT and throughput were measured. | Info | Not counted |
@@ -1315,11 +1348,13 @@ judged on the deep, full and custom suites.
 |  | Time to first token varies noticeably (tail ratio at most 2.5). | Warning · Low | 65 pts |
 |  | Time to first token is erratic (tail ratio above 2.5). | Fail · Low | 40 pts |
 |  | Too few samples to judge how consistent time to first token is. | Info | Not counted |
+|  | Not assessed: the output budget went to hidden reasoning before any visible token. | Info | Not counted |
 | `performance.throughput_consistency` | Throughput is steady (tail ratio at most 1.3). | Pass | 100 pts |
 |  | Throughput is stable (tail ratio at most 1.75). | Pass | 85 pts |
 |  | Throughput varies noticeably (tail ratio at most 2.5). | Warning · Low | 65 pts |
 |  | Throughput is erratic (tail ratio above 2.5). | Fail · Low | 40 pts |
 |  | Too few samples to judge how consistent throughput is. | Info | Not counted |
+|  | Not assessed: the output budget went to hidden reasoning before any visible token. | Info | Not counted |
 | `performance.errors` | At most 2% of the probe requests failed. | Pass | 100 pts |
 |  | Up to 10% of the probe requests failed or timed out. | Warning · Low | 80 pts |
 |  | Many probe requests failed or timed out. | Fail · Low | 50 pts |
@@ -1332,6 +1367,8 @@ judged on the deep, full and custom suites.
 |  | Slower than the reference (e.g. local or smaller hardware); not a failure. | Info | Not counted |
 |  | Much faster than the reference (consistent with a smaller model). | Warning · Low | 60 pts |
 | `performance.reasoning` | The model spends hidden reasoning tokens; TTFT includes thinking. | Info | Not counted |
+|  | The model streams its reasoning; TTFT and decode count reasoning tokens. | Info | Not counted |
+|  | The output budget went to hidden reasoning; TTFT and decode were not measured. | Info | Not counted |
 | `performance.relay_overhead` | Latency compared with the trusted baseline (informational). | Info | Not counted |
 | `performance.skipped` | The performance probe was disabled. | Info | Not counted |
 

@@ -1,0 +1,17 @@
+{
+ "strings": {
+  "Self-report: the model says its training data covers events 6 months before the claimed cutoff and not those 9 months after it.": "Autodichiarazione: il modello dice che i suoi dati di addestramento coprono gli eventi di 6 mesi prima del cutoff dichiarato e non quelli di 9 mesi dopo.",
+  "Self-report: the model says its training data does not cover events 6 months before the claimed cutoff, as an earlier-cutoff model would answer: deducts its weight share of 100 points.": "Autodichiarazione: il modello dice che i suoi dati di addestramento non coprono gli eventi di 6 mesi prima del cutoff dichiarato, come risponderebbe un modello con un cutoff precedente: detrae la sua quota di peso su 100 punti.",
+  "Self-report: the model says its training data does not cover events 6 months before the claimed cutoff while the baseline says it does: deducts its weight share of 100 points.": "Autodichiarazione: il modello dice che i suoi dati di addestramento non coprono gli eventi di 6 mesi prima del cutoff dichiarato mentre la baseline dice di sì: detrae la sua quota di peso su 100 punti.",
+  "Self-report: the model says its training data does not cover events 6 months before the claimed cutoff, but the baseline says so too: a knowledge-base problem, not relay evidence; no deduction.": "Autodichiarazione: il modello dice che i suoi dati di addestramento non coprono gli eventi di 6 mesi prima del cutoff dichiarato, ma la baseline dice lo stesso: un problema della knowledge base, non una prova contro il relay; nessuna detrazione.",
+  "Self-report: the model says its training data covers events 9 months after the claimed cutoff: recorded, not judged.": "Autodichiarazione: il modello dice che i suoi dati di addestramento coprono eventi di 9 mesi dopo il cutoff dichiarato: registrato, non giudicato.",
+  "No KNOWN or UNKNOWN self-report to judge by.": "Nessuna autodichiarazione KNOWN o UNKNOWN su cui giudicare.",
+  "Self-reported knowledge recency not given": "Attualità delle conoscenze autodichiarata non indicata",
+  "Self-reported knowledge recency consistent": "Attualità delle conoscenze autodichiarata coerente",
+  "Self-reported knowledge recency past the cutoff": "Attualità delle conoscenze autodichiarata oltre il cutoff",
+  "Self-reported knowledge recency earlier on the baseline too": "Attualità delle conoscenze autodichiarata precedente anche nella baseline",
+  "Self-reported knowledge recency earlier than the claimed model's, baseline consistent": "Attualità delle conoscenze autodichiarata precedente a quella del modello dichiarato, baseline coerente",
+  "Self-reported knowledge recency earlier than the claimed model's": "Attualità delle conoscenze autodichiarata precedente a quella del modello dichiarato",
+  "This is the model's own report about its training data, not a test of what it knows: models often guess their cutoff, so treat it as weak evidence and weigh it with the other identity checks before suspecting the relay.": "È ciò che il modello dice dei propri dati di addestramento, non un test di ciò che sa: i modelli spesso tirano a indovinare il proprio cutoff. Consideratela una prova debole e valutatela insieme agli altri controlli di identità prima di sospettare del relay."
+ }
+}

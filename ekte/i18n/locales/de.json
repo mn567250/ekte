@@ -530,6 +530,10 @@
    "Stop-Sequenz-Prüfung nicht anwendbar",
    "Die Responses API hat keinen stop-Parameter; die Stop-Sequenz wurde nicht geprüft und nicht gezählt."
   ],
+  "protocol.stop_in_reasoning": [
+   "Stoppsequenz hat das Reasoning abgeschnitten",
+   "Leere Antwort mit finish_reason={finish_reason} nach {reasoning_chars} Zeichen Reasoning: Die Stoppsequenz wurde auf das Reasoning angewendet."
+  ],
   "protocol.shape": [
    "Konformität der Antwortstruktur",
    "finish_reason={finish_reason}; usage vollständig: {has_usage}."
@@ -962,6 +966,10 @@
   "reasoning_effort.applicable": [
    "Reasoning-Aufwand nicht anwendbar",
    "Keine Aufwandsleiter gesendet; die Prüfung wird nicht gewertet."
+  ],
+  "reasoning_effort.none_disables": [
+   "Reasoning bei Aufwand none",
+   "none: {median_reasoning} Reasoning-Tokens (Grenze {threshold}): {outcome}"
   ]
  }
 }

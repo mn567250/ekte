@@ -277,6 +277,7 @@ class ResponsesClient(BaseHTTPClient):
         first_reasoning_at: float | None = None
         content_parts: list[str] = []
         chunk_timings: list[float] = []
+        reasoning_chunks = 0
         # Tool-call args accumulate by output_index across delta/done events.
         tool_args: dict[int, str] = {}
         tool_meta: dict[int, dict[str, Any]] = {}
@@ -327,8 +328,10 @@ class ResponsesClient(BaseHTTPClient):
                         and etype.endswith(".delta")
                     ):
                         # reasoning_text / reasoning_summary_text deltas
-                        if first_reasoning_at is None and event.get("delta"):
-                            first_reasoning_at = time.perf_counter()
+                        if event.get("delta"):
+                            reasoning_chunks += 1
+                            if first_reasoning_at is None:
+                                first_reasoning_at = time.perf_counter()
                         kind = "reasoning_summary" if "summary" in etype else "reasoning_text"
                         reasoning.add(kind, event.get("delta"))
                     elif etype == "response.output_item.added":
@@ -401,6 +404,7 @@ class ResponsesClient(BaseHTTPClient):
                 reasoning_kinds=reasoning.kinds,
                 chunk_timings_ms=chunk_timings,
                 chunk_count=len(chunk_timings),
+                reasoning_chunk_count=reasoning_chunks,
                 headers=headers,
                 model_returned=model_returned,
             )

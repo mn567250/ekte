@@ -1,0 +1,7 @@
+{
+ "strings": {
+  "The model ended the answer itself (finish_reason stop, a complete closing remark after the count) below a quarter of the request.": "El modelo terminó la respuesta por sí mismo (finish_reason stop, un comentario final completo tras el conteo) por debajo de una cuarta parte de lo solicitado.",
+  "Model chose to stop before the cap": "El modelo decidió parar antes del límite",
+  "The model counted to {last_count} and ended the answer itself with a closing remark (finish_reason={finish_reason}) below a quarter of the {requested_max_tokens}-token request; not a cut-off, not counted.": "El modelo contó hasta {last_count} y terminó la respuesta por sí mismo con un comentario final (finish_reason={finish_reason}) por debajo de una cuarta parte de la solicitud de {requested_max_tokens} tokens; no es un corte, no se cuenta."
+ }
+}

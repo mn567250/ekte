@@ -356,6 +356,8 @@ Die Responses API hat keinen `stop`-Parameter; bei einem Ziel mit Responses API
 wird der Stop-Test daher nicht gesendet und die Prüfung als nicht anwendbar
 vermerkt (nicht gewertet), statt dem Relay die Schuld zu geben.
 
+Ist die Antwort leer, `finish_reason` gleich `stop` und enthielt die Antwort Reasoning, so hat die Laufzeitumgebung die Stoppsequenz auf das Reasoning angewendet: Das Modell hat das Stoppwort beim Planen zitiert, und die Antwort endete dort. Das wird als eigenes Ergebnis gemeldet (Warnung, niedrig), mit den letzten 160 Zeichen des Reasonings als Beleg (Benutzernamen aus Home-Verzeichnissen entfernt), nicht als nicht eindeutige Prüfung. Die Probe wird nicht wiederholt: Jeder Prompt, der das Modell das Stoppwort ausgeben lässt, lässt ein Reasoning-Modell auch darüber nachdenken.
+
 | Prüfung | Ergebnis | Status | Wirkung |
 |---|---|---|---|
 | `protocol.multi_turn` | Die Farbe aus einer früheren Runde wurde wiedergegeben. | Bestanden | 100 Pkt. |
@@ -364,6 +366,7 @@ vermerkt (nicht gewertet), statt dem Relay die Schuld zu geben.
 | `protocol.stop` | Die Ausgabe endete an der Stoppsequenz. | Bestanden | 100 Pkt. |
 |  | Die Stopp-Behandlung ließ sich anhand des Textes nicht bestätigen. | Warnung · Niedrig | 70 Pkt. |
 |  | Text nach der Stoppsequenz wurde zurückgegeben. | Warnung · Niedrig | 60 Pkt. |
+|  | Die Stoppsequenz beendete das Reasoning, daher wurde keine Antwort zurückgegeben. | Warnung · Niedrig | 70 Pkt. |
 |  | Keine verwertbare Antwort zur Beurteilung. | Nicht eindeutig · Niedrig | Nicht gewertet |
 |  | Die Responses API hat keinen stop-Parameter; nicht geprüft, nicht gezählt. | Info | Nicht gewertet |
 | `protocol.error_schema` | Mit einem 4xx und einem Fehlerobjekt im OpenAI-Stil abgelehnt. | Bestanden | 100 Pkt. |
@@ -616,7 +619,7 @@ Stichtag teilen sich Modelle eines Anbieters oft.
    nicht KNOWN danach ist stimmig; UNKNOWN davor, wie ein Modell mit früherem
    Stichtag antworten würde, ist eine Warnung NIEDRIG, die wie ein Fingerprint
    mit Gewicht 1 abzieht (MITTEL, wenn die Referenz KNOWN antwortet); KNOWN
-   danach wird als Info festgehalten. Sie wiederholt den Beleg der
+   danach wird als Info festgehalten. Die Antworten sind eine Selbstauskunft des Modells über seine Trainingsdaten, kein Test dessen, was es tatsächlich weiß (ein Modell kann seinen Stichtag schlicht raten); die Befunde sagen das, ihr Beleg trägt `method: self_report`, und das Gewicht bleibt bei 1. Proben zu datierten, überprüfbaren Ereignissen sind als Folgearbeit geplant. Sie wiederholt den Beleg der
    Stichtagsprüfung und zählt daher nicht zum zusammenfassenden Befund. Die
    Abstände sind erste Schätzwerte, noch nicht an echten Modellen kalibriert
    ([#290](https://github.com/mn567250/ekte/issues/290)). Ohne Stichtagsmonat
@@ -671,12 +674,12 @@ Die Zusammenfassung des Urteils und die Begründung der Dimension Modellidentit�
 |  | Der angegebene Wissensstichtag liegt mehr als 12 Monate früher, der der Referenz aber auch: ein Problem der Wissensbasis, kein Beleg gegen das Relay; kein Abzug. | Info | Kein Abzug |
 |  | Der angegebene Wissensstichtag weicht um mehr als 6 Monate ab, liegt aber nicht mehr als 12 Monate früher: festgehalten, nicht beurteilt. | Info | Kein Abzug |
 |  | Keine Antwort im Format CUTOFF=YYYY-MM zum Beurteilen. | Nicht eindeutig | Kein Abzug |
-| `model_identity.recency` | Ereignisse 6 Monate vor dem angegebenen Stichtag sind bekannt, solche 9 Monate danach nicht. | Bestanden | Kein Abzug |
-|  | Ereignisse 6 Monate vor dem angegebenen Stichtag sind unbekannt, wie es ein Modell mit früherem Stichtag antworten würde: zieht seinen Gewichtsanteil an 100 Punkten ab. | Warnung · Niedrig | bis zu −25 Pkt. |
-|  | Ereignisse 6 Monate vor dem angegebenen Stichtag sind unbekannt, der Referenz aber bekannt: zieht seinen Gewichtsanteil an 100 Punkten ab. | Warnung · Mittel | bis zu −25 Pkt. |
-|  | Ereignisse 6 Monate vor dem angegebenen Stichtag sind unbekannt, der Referenz aber auch: ein Problem der Wissensbasis, kein Beleg gegen das Relay; kein Abzug. | Info | Kein Abzug |
-|  | Ereignisse 9 Monate nach dem angegebenen Stichtag werden als bekannt angegeben: festgehalten, nicht beurteilt. | Info | Kein Abzug |
-|  | Keine Antwort KNOWN oder UNKNOWN, nach der sich urteilen ließe. | Nicht eindeutig | Kein Abzug |
+| `model_identity.recency` | Selbstauskunft: Das Modell gibt an, dass seine Trainingsdaten Ereignisse 6 Monate vor dem angegebenen Stichtag abdecken und solche 9 Monate danach nicht. | Bestanden | Kein Abzug |
+|  | Selbstauskunft: Das Modell gibt an, dass seine Trainingsdaten Ereignisse 6 Monate vor dem angegebenen Stichtag nicht abdecken, wie es ein Modell mit früherem Stichtag antworten würde: zieht seinen Gewichtsanteil an 100 Punkten ab. | Warnung · Niedrig | bis zu −25 Pkt. |
+|  | Selbstauskunft: Das Modell gibt an, dass seine Trainingsdaten Ereignisse 6 Monate vor dem angegebenen Stichtag nicht abdecken, die Referenz aber schon: zieht seinen Gewichtsanteil an 100 Punkten ab. | Warnung · Mittel | bis zu −25 Pkt. |
+|  | Selbstauskunft: Das Modell gibt an, dass seine Trainingsdaten Ereignisse 6 Monate vor dem angegebenen Stichtag nicht abdecken, die Referenz aber auch nicht: ein Problem der Wissensbasis, kein Beleg gegen das Relay; kein Abzug. | Info | Kein Abzug |
+|  | Selbstauskunft: Das Modell gibt an, dass seine Trainingsdaten Ereignisse 9 Monate nach dem angegebenen Stichtag abdecken: festgehalten, nicht beurteilt. | Info | Kein Abzug |
+|  | Keine Selbstauskunft KNOWN oder UNKNOWN, nach der sich urteilen ließe. | Nicht eindeutig | Kein Abzug |
 | `model_identity.fp_aggregate` | Zwei oder mehr Verhaltens-Fingerprints wichen ab. | Warnung · Mittel | Kein Abzug |
 | `model_identity.model_field` | Das zurückgegebene model-Feld entsprach dem angefragten Modell. | Bestanden | Kein Abzug |
 |  | Das zurückgegebene model-Feld nennt ein anderes oder kleineres Modell. | Warnung · Mittel | Kein Abzug |
@@ -755,6 +758,8 @@ Baseline; so lässt sich ein Relay, das eine Stufe verwirft, von einer Grenze
 des Modells unterscheiden; ein akzeptierter Kontrollwert geht ebenfalls an die
 Baseline.
 
+Ohne Baseline ist eine Stufe, die die Wissensbasis nennt und die ein Host auf diesem Rechner oder im privaten Netz (derselbe Test wie bei `security.tls`) mit 4xx ablehnt, eine Grenze der ausführenden Laufzeitumgebung, etwa eines lokalen Servers, der den Aufwand gegen seine eigene Liste prüft: Sie ist informativ und hebt weder das Risiko an noch deckelt sie die Punktzahl. Die Werte, die der Fehler nennt, werden als Beleg festgehalten. Die Werteliste eines entfernten Endpunkts ist kein solcher Beleg, denn eine Anbieter-API, die ein anderes Modell ausliefert, nennt dessen Werte auf dieselbe Weise; dort bleibt die Stufe abgelehnt.
+
 | Prüfung | Ergebnis | Status | Wirkung |
 |---|---|---|---|
 | `reasoning_support.control` | Der ungültige Aufwandswert wurde mit 4xx abgelehnt, während eine Stufe, die die Wissensbasis nennt, akzeptiert wurde: Der Parameter erreicht einen validierenden Endpunkt; nicht gewertet. | Info | Nicht gewertet |
@@ -768,6 +773,7 @@ Baseline.
 |  | Eine Stufe, die die Wissensbasis nicht nennt, wurde mit 4xx abgewiesen. | Bestanden | 100 Pkt. |
 |  | Eine Stufe, die die Wissensbasis nicht nennt, wurde abgewiesen, aber ebenso jede Stufe, die sie nennt; die Abweisung kann also die Anfrage betreffen; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
 |  | Eine Stufe, die die Wissensbasis nennt, wurde mit 4xx abgelehnt, ohne Baseline zum Vergleich. | Warnung · Mittel | 30 Pkt. |
+|  | Eine Stufe, die die Wissensbasis nennt, wurde von einem lokalen Host oder einem Host im privaten Netz mit 4xx abgelehnt: eine Grenze der ausführenden Laufzeitumgebung; nicht gewertet. | Info | Nicht gewertet |
 |  | Eine Stufe, die die Wissensbasis nennt, wurde mit 4xx abgelehnt, während die Baseline sie akzeptiert. | Fehlgeschlagen · Mittel | 15 Pkt. |
 |  | Eine Stufe, die die Wissensbasis nennt, wurde auch von der Baseline abgelehnt: eine Grenze des Modells; nicht gewertet. | Info | Nicht gewertet |
 |  | Eine Stufe, die das angegebene Modell abweist, wurde bei zwei Anfragen akzeptiert, während der ungültige Wert abgelehnt wurde, auf dem nativen Protokoll des Anbieters oder bei Abweisung durch die Baseline: Ein anderes Modell wird ausgeliefert. | Fehlgeschlagen · Hoch | 0 Pkt. |
@@ -883,7 +889,7 @@ des Profils gemessen:
   Reasoning-Modell zählen die Reasoning-Token als geliefert. Darunter
   abgeschnitten, begrenzt das Relay die Ausgabe, was fehlschlägt. Eine
   plausible Länge besteht, ein Abbruch unter einem Viertel davon wird
-  markiert. Liegen die gemeldeten Completion-Token und die Textschätzung eines
+  markiert. Ein Stopp, den das Modell selbst gewählt hat (`finish_reason: stop` mit einer vollständigen Schlussbemerkung nach dem Zählen, z. B. „Ich kann in einer weiteren Nachricht fortfahren.“), wird vermerkt, aber nicht gewertet; der Nachweis hält `ending`, `last_count` und `closing_text` fest. Ein bloßes Zählen, ein Abbruch mitten in einer Zahl oder einem Satz oder ein anderer finish_reason wird weiterhin markiert. Liegen die gemeldeten Completion-Token und die Textschätzung eines
   Modells ohne Reasoning mehr als das Dreifache auseinander, vermerkt der
   Nachweis das (die Abrechnung bewertet die Zählung).
 
@@ -933,6 +939,7 @@ angibt, wird vermerkt, aber nicht gewertet.
 |  | Die Ausgabe endete vor der Obergrenze bei plausibler Länge. | Bestanden | 90 Pkt. |
 |  | Die Ausgabe endete unter einem Viertel der angefragten Länge. | Warnung · Niedrig | 70 Pkt. |
 |  | Die Ausgabe endete unter einem Viertel der Anfrage trotz großem angegebenem Maximum. | Warnung · Niedrig | 60 Pkt. |
+|  | Das Modell beendete die Antwort selbst (finish_reason stop, eine vollständige Schlussbemerkung nach dem Zählen) unter einem Viertel der Anfrage. | Info | Nicht gewertet |
 |  | Keine verwertbare Antwort zur Beurteilung. | Nicht eindeutig · Niedrig | Nicht gewertet |
 
 ### `vision` — Prüfung der multimodalen Fähigkeit (Vision)
@@ -979,7 +986,15 @@ Stufenreihenfolge und Median von R mindestens 0,6 betragen (die Stufen
 dazwischen sind Belege, keine eigene Wertung). Antworten bei einer Leiter mit
 drei oder mehr Stufen weniger als drei, wird die Reihenfolge nicht bewertet und
 der Effekt nicht beurteilt; eine Leiter mit zwei Stufen wird wie in deep
-beurteilt. Ein Median von R unter 128 Tokens auf der obersten Stufe heißt, dass
+beurteilt. Effekt und Abrechnung vergleichen die höchste und die niedrigste Stufe, die
+geantwortet hat (mindestens eine 2xx-Antwort), im Vergleichsmodus nur Stufen, die bei Ziel und Referenz geantwortet haben,
+damit beide Seiten über dasselbe Paar beurteilt werden;
+nicht die Enden der Leiter: Eine Stufe, die der Endpunkt ablehnt, etwa ein
+Alias der obersten Stufe, den eine lokale Laufzeit nicht annimmt, bleibt in den
+Belegen (`failed_levels`, mit Statuscodes und Fehler), und die Befunde nennen
+die tatsächlich verglichenen Stufen; antworten weniger als zwei Stufen, wird
+nichts beurteilt.
+Ein Median von R unter 128 Tokens auf der obersten Stufe heißt, dass
 das Rätsel kein Reasoning brauchte: nicht beurteilt, nie flat. Reasoning, das
 ohne längeren Median von T wächst, wird nicht beurteilt: Bei zwei Stichproben
 pro Stufe entscheidet Warteschlangen-Jitter über die Zeit, und ob die Tokens
@@ -1005,6 +1020,22 @@ ist `ignored_by_relay`, beide flach ist nicht beurteilt, und die Obergrenze wird
 die Quelle von R jeder Stichprobe, die Mediane, das Verhältnis, ρ (full), ΔR,
 ΔT, die implizite Rate und die Obergrenze mit ihrer Herkunft.
 
+`reasoning_effort.none_disables` ist pro Profil optional: Es wird nur beurteilt,
+wenn der `reasoning_control`-Block des Profils `none_disables: true` angibt (der
+Anbieter dokumentiert, dass die Stufe `none` das Reasoning abschaltet) und
+`none` auf der Leiter liegt, anhand der eigenen `none`-Proben der Leiter, ohne
+zusätzliche Anfrage. Pro Probe ist das Reasoning der größere Wert aus den
+gemeldeten Reasoning-Tokens und den sichtbaren Reasoning-Zeichen geteilt durch 4
+(eine Probe ohne beides wird nicht gemessen); ein Median von höchstens 64 Tokens
+ist `honoured`, mehr ist `ignored`, eine Warnung: Der Endpunkt ignoriert `none`
+und berechnet womöglich Reasoning, das der Aufrufer abgeschaltet hat. Keine
+beantwortete oder messbare `none`-Probe, oder eine Referenz, die bei `none`
+ebenfalls über 64 Tokens nachdenkt (dann ignoriert das Modell, nicht der Relay,
+die Stufe), ist nicht beurteilt. Ein Profil, das das Feld weglässt (`null`) oder
+auf `false` setzt (Inkling, laut dessen Dokumentation `none` nur in Richtung kein
+Reasoning lenkt), erhält keinen solchen Befund. Der Schwellenwert (64) ist eine
+nicht kalibrierte erste Schätzung.
+
 | Prüfung | Ergebnis | Status | Wirkung |
 |---|---|---|---|
 | `reasoning_effort.effect` (Wirkung des Reasoning-Aufwands) | Höherer Aufwand lässt das Modell mehr reasonen und länger brauchen. | Bestanden | 100 Pkt. |
@@ -1015,6 +1046,9 @@ die Quelle von R jeder Stichprobe, die Mediane, das Verhältnis, ρ (full), ΔR,
 | `reasoning_effort.billing` | Die gemeldeten Reasoning-Tokens wachsen nicht schneller als die Zeit, sie zu erzeugen. | Bestanden | 100 Pkt. |
 |  | Reasoning-Tokens wachsen ohne die Zeit, sie zu erzeugen: Die gemeldete Nutzung ist aufgebläht. | Fehlgeschlagen · Mittel | 30 Pkt. |
 |  | Keine gemeldeten Reasoning-Tokens oder kein Unterschied zwischen den Aufwandsstufen; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+| `reasoning_effort.none_disables` | Bei Aufwand none denkt das Modell wenig oder gar nicht nach, wie es laut Wissensbasis sein soll. | Bestanden | 100 Pkt. |
+|  | Bei Aufwand none denkt das Modell weiterhin nach, obwohl none laut Wissensbasis das Reasoning abschaltet: Der Endpunkt ignoriert none und berechnet womöglich abgeschaltetes Reasoning. | Warnung · Mittel | 50 Pkt. |
+|  | Keine beantwortete none-Probe mit messbarem Reasoning, oder die Referenz denkt bei none ebenfalls nach; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
 | `reasoning_effort.applicable` | Das Profil gibt kein Reasoning-Modell an, daher wurde keine Aufwandsleiter gesendet. | Info | Nicht gewertet |
 |  | Die Wissensbasis hat für dieses Modell keine Referenz zur Reasoning-Steuerung, daher wurde keine Aufwandsleiter gesendet. | Info | Nicht gewertet |
 
@@ -1400,6 +1434,8 @@ oder mehr Anfragen senden (`--performance-requests`). Die Standard-Suite sendet
 nur 5 Messanfragen pro Endpunkt, daher wird die Gleichmäßigkeit in den Suiten
 deep, full und custom beurteilt.
 
+**Reasoning-Modelle.** Ein Reasoning-Modell kann das ganze Ausgabebudget mit Nachdenken verbrauchen, sodass kein sichtbares Token ankommt. Streamt das Relay das Reasoning (`reasoning_content`, Thinking-Blöcke, Reasoning-Events der Responses-API), ist die TTFT die Zeit bis zum ersten Token beliebiger Art, und das Decode-Tempo zählt die Reasoning-Tokens mit (die gemeldeten Ausgabetokens, die sie enthalten); diese Befunde tragen „(inkl. Reasoning)“ im Titel, und `performance.reasoning` sagt es. Die Request-Records behalten TTFT- und Decode-Werte nur für Inhalt, sodass gespeicherte Läufe und ihre Diagramme vergleichbar bleiben. Ist das Reasoning verdeckt und bekam keine Anfrage ein sichtbares Token, werden TTFT und Decode nicht bewertet, und der Befund nennt das zu erhöhende Budget (`--performance-max-tokens`). ekte erhöht das Budget nie selbst: Es ist Teil der Messung.
+
 | Prüfung | Ergebnis | Status | Wirkung |
 |---|---|---|---|
 | `performance.summary` | Latenz, TTFT und Durchsatz wurden gemessen. | Info | Nicht gewertet |
@@ -1414,11 +1450,13 @@ deep, full und custom beurteilt.
 |  | Die Zeit bis zum ersten Token schwankt merklich (Tail-Verhältnis höchstens 2,5). | Warnung · Niedrig | 65 Pkt. |
 |  | Die Zeit bis zum ersten Token ist sprunghaft (Tail-Verhältnis über 2,5). | Fehlgeschlagen · Niedrig | 40 Pkt. |
 |  | Zu wenige Messwerte, um die Gleichmäßigkeit der Zeit bis zum ersten Token zu beurteilen. | Info | Nicht gewertet |
+|  | Nicht bewertet: Das Ausgabebudget ging vor dem ersten sichtbaren Token an verstecktes Reasoning. | Info | Nicht gewertet |
 | `performance.throughput_consistency` | Der Durchsatz ist gleichmäßig (Tail-Verhältnis höchstens 1,3). | Bestanden | 100 Pkt. |
 |  | Der Durchsatz ist stabil (Tail-Verhältnis höchstens 1,75). | Bestanden | 85 Pkt. |
 |  | Der Durchsatz schwankt merklich (Tail-Verhältnis höchstens 2,5). | Warnung · Niedrig | 65 Pkt. |
 |  | Der Durchsatz ist sprunghaft (Tail-Verhältnis über 2,5). | Fehlgeschlagen · Niedrig | 40 Pkt. |
 |  | Zu wenige Messwerte, um die Gleichmäßigkeit des Durchsatzes zu beurteilen. | Info | Nicht gewertet |
+|  | Nicht bewertet: Das Ausgabebudget ging vor dem ersten sichtbaren Token an verstecktes Reasoning. | Info | Nicht gewertet |
 | `performance.errors` | Höchstens 2 % der Messanfragen schlugen fehl. | Bestanden | 100 Pkt. |
 |  | Bis zu 10 % der Messanfragen schlugen fehl oder liefen in eine Zeitüberschreitung. | Warnung · Niedrig | 80 Pkt. |
 |  | Viele Messanfragen schlugen fehl oder liefen in eine Zeitüberschreitung. | Fehlgeschlagen · Niedrig | 50 Pkt. |
@@ -1431,6 +1469,8 @@ deep, full und custom beurteilt.
 |  | Langsamer als die Referenz (z. B. lokal oder kleinere Hardware); kein Fehler. | Info | Nicht gewertet |
 |  | Viel schneller als die Referenz (passt zu einem kleineren Modell). | Warnung · Niedrig | 60 Pkt. |
 | `performance.reasoning` | Das Modell verbraucht versteckte Reasoning-Tokens; die TTFT enthält das Nachdenken. | Info | Nicht gewertet |
+|  | Das Modell streamt sein Reasoning; TTFT und Decode zählen Reasoning-Tokens mit. | Info | Nicht gewertet |
+|  | Das Ausgabebudget ging an verstecktes Reasoning; TTFT und Decode wurden nicht gemessen. | Info | Nicht gewertet |
 | `performance.relay_overhead` | Latenz mit der vertrauenswürdigen Referenz verglichen (nur zur Information). | Info | Nicht gewertet |
 | `performance.skipped` | Die Performance-Probe war deaktiviert. | Info | Nicht gewertet |
 

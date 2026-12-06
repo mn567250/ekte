@@ -1,0 +1,17 @@
+{
+ "strings": {
+  "Not assessed: the output budget went to hidden reasoning before any visible token.": "Not assessed: the output budget went to hidden reasoning before any visible token.",
+  "The model streams its reasoning; TTFT and decode count reasoning tokens.": "The model streams its reasoning; TTFT and decode count reasoning tokens.",
+  "The output budget went to hidden reasoning; TTFT and decode were not measured.": "The output budget went to hidden reasoning; TTFT and decode were not measured.",
+  "First token consistency (reasoning included)": "First token consistency (reasoning included)",
+  "Decode throughput consistency (reasoning included)": "Decode throughput consistency (reasoning included)",
+  "Reasoning streamed in the probe": "Reasoning streamed in the probe",
+  "Output budget spent on reasoning": "Output budget spent on reasoning",
+  "The model spent the probe's output budget on reasoning before any visible token, and the relay does not stream the reasoning: raise --performance-max-tokens (for example to 1024) to leave room for the answer, or audit through an endpoint that streams the reasoning.": "The model spent the probe's output budget on reasoning before any visible token, and the relay does not stream the reasoning: raise --performance-max-tokens (for example to 1024) to leave room for the answer, or audit through an endpoint that streams the reasoning.",
+  "{successes}/{requests} probe requests succeeded; p50 latency {latency_p50_ms} ms, p50 first token (reasoning included) {first_token_p50_ms} ms, p50 decode (reasoning included) {decode_tps_any_p50} tok/s.": "{successes}/{requests} probe requests succeeded; p50 latency {latency_p50_ms} ms, p50 first token (reasoning included) {first_token_p50_ms} ms, p50 decode (reasoning included) {decode_tps_any_p50} tok/s.",
+  "{successes}/{requests} probe requests succeeded; p50 latency {latency_p50_ms} ms; TTFT and decode not measured: the {max_tokens}-token output budget went to reasoning before any visible token.": "{successes}/{requests} probe requests succeeded; p50 latency {latency_p50_ms} ms; TTFT and decode not measured: the {max_tokens}-token output budget went to reasoning before any visible token.",
+  "The model streams its reasoning ({reasoning_streamed} of {requests} probe requests): TTFT is the time to the first token of either kind and the decode rate counts the reasoning tokens. ekte sets no reasoning effort, so the model thinks at its default effort.": "The model streams its reasoning ({reasoning_streamed} of {requests} probe requests): TTFT is the time to the first token of either kind and the decode rate counts the reasoning tokens. ekte sets no reasoning effort, so the model thinks at its default effort.",
+  "The model spent the {max_tokens}-token output budget on hidden reasoning ({reasoning_tokens} reported): no visible token arrived, so TTFT and decode were not measured. ekte sets no reasoning effort, so the model thinks at its default effort.": "The model spent the {max_tokens}-token output budget on hidden reasoning ({reasoning_tokens} reported): no visible token arrived, so TTFT and decode were not measured. ekte sets no reasoning effort, so the model thinks at its default effort.",
+  "Not assessed: {missing} of {requests} probe requests spent the {max_tokens}-token output budget on hidden reasoning before any visible token.": "Not assessed: {missing} of {requests} probe requests spent the {max_tokens}-token output budget on hidden reasoning before any visible token."
+ }
+}

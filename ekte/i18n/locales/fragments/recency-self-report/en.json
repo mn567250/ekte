@@ -1,0 +1,17 @@
+{
+ "strings": {
+  "Self-report: the model says its training data covers events 6 months before the claimed cutoff and not those 9 months after it.": "Self-report: the model says its training data covers events 6 months before the claimed cutoff and not those 9 months after it.",
+  "Self-report: the model says its training data does not cover events 6 months before the claimed cutoff, as an earlier-cutoff model would answer: deducts its weight share of 100 points.": "Self-report: the model says its training data does not cover events 6 months before the claimed cutoff, as an earlier-cutoff model would answer: deducts its weight share of 100 points.",
+  "Self-report: the model says its training data does not cover events 6 months before the claimed cutoff while the baseline says it does: deducts its weight share of 100 points.": "Self-report: the model says its training data does not cover events 6 months before the claimed cutoff while the baseline says it does: deducts its weight share of 100 points.",
+  "Self-report: the model says its training data does not cover events 6 months before the claimed cutoff, but the baseline says so too: a knowledge-base problem, not relay evidence; no deduction.": "Self-report: the model says its training data does not cover events 6 months before the claimed cutoff, but the baseline says so too: a knowledge-base problem, not relay evidence; no deduction.",
+  "Self-report: the model says its training data covers events 9 months after the claimed cutoff: recorded, not judged.": "Self-report: the model says its training data covers events 9 months after the claimed cutoff: recorded, not judged.",
+  "No KNOWN or UNKNOWN self-report to judge by.": "No KNOWN or UNKNOWN self-report to judge by.",
+  "Self-reported knowledge recency not given": "Self-reported knowledge recency not given",
+  "Self-reported knowledge recency consistent": "Self-reported knowledge recency consistent",
+  "Self-reported knowledge recency past the cutoff": "Self-reported knowledge recency past the cutoff",
+  "Self-reported knowledge recency earlier on the baseline too": "Self-reported knowledge recency earlier on the baseline too",
+  "Self-reported knowledge recency earlier than the claimed model's, baseline consistent": "Self-reported knowledge recency earlier than the claimed model's, baseline consistent",
+  "Self-reported knowledge recency earlier than the claimed model's": "Self-reported knowledge recency earlier than the claimed model's",
+  "This is the model's own report about its training data, not a test of what it knows: models often guess their cutoff, so treat it as weak evidence and weigh it with the other identity checks before suspecting the relay.": "This is the model's own report about its training data, not a test of what it knows: models often guess their cutoff, so treat it as weak evidence and weigh it with the other identity checks before suspecting the relay."
+ }
+}

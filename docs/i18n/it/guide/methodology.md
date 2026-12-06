@@ -351,6 +351,8 @@ La Responses API non ha il parametro `stop`, quindi con un obiettivo Responses A
 la sonda di stop non viene inviata e la verifica è annotata come non applicabile
 (non conteggiata) invece di incolpare il relay.
 
+Quando la risposta è vuota, `finish_reason` è `stop` e la risposta conteneva ragionamento, il runtime ha applicato la sequenza di stop al ragionamento: il modello ha citato la parola di stop mentre pianificava e la risposta è finita lì. Viene segnalato come esito a sé (avviso, bassa) con gli ultimi 160 caratteri del ragionamento come prova (nomi utente delle directory home rimossi), non come controllo non conclusivo. La sonda non viene ripetuta: qualsiasi prompt che faccia scrivere al modello la parola di stop fa anche sì che un modello di ragionamento ci pensi.
+
 | Controllo | Esito | Stato | Effetto |
 |---|---|---|---|
 | `protocol.multi_turn` | Il colore di un turno precedente è stato ricordato. | Superato | 100 pt |
@@ -359,6 +361,7 @@ la sonda di stop non viene inviata e la verifica è annotata come non applicabil
 | `protocol.stop` | L'output si è fermato alla sequenza di stop. | Superato | 100 pt |
 |  | Non è stato possibile confermare la gestione dello stop dal testo. | Avviso · Bassa | 70 pt |
 |  | È stato restituito testo dopo la sequenza di stop. | Avviso · Bassa | 60 pt |
+|  | La sequenza di stop ha interrotto il ragionamento, quindi non è stata restituita alcuna risposta. | Avviso · Bassa | 70 pt |
 |  | Nessuna risposta utilizzabile per valutare. | Non conclusivo · Bassa | Non conteggiato |
 |  | La Responses API non ha il parametro stop; non verificato, non conteggiato. | Info | Non conteggiato |
 | `protocol.error_schema` | Rifiutata con un 4xx e un corpo di errore in stile OpenAI. | Superato | 100 pt |
@@ -610,7 +613,7 @@ modello, e la data limite è spesso condivisa.
    non KNOWN dopo è coerente; UNKNOWN prima, come risponderebbe un modello con
    un cutoff precedente, è un avviso BASSO che detrae come un fingerprint di
    peso 1 (MEDIO quando la baseline risponde KNOWN); KNOWN dopo è registrato
-   come Info. Ripete la prova del controllo del cutoff, quindi non conta per
+   come Info. Le risposte sono un'autodichiarazione del modello sui propri dati di addestramento, non un test di ciò che sa davvero (un modello può semplicemente tirare a indovinare il proprio cutoff); i risultati lo dicono, la loro prova riporta `method: self_report` e il peso resta 1. Sonde su eventi datati e verificabili sono un lavoro successivo previsto. Ripete la prova del controllo del cutoff, quindi non conta per
    l'aggregato. Gli scostamenti sono valori iniziali stimati, non ancora
    calibrati su modelli genuini
    ([#290](https://github.com/mn567250/ekte/issues/290)). Senza un mese di
@@ -665,12 +668,12 @@ Lo dicono anche il riepilogo del verdetto e la motivazione della dimensione iden
 |  | Il limite di conoscenza dichiarato è di oltre 12 mesi precedente, ma anche quello della baseline: un problema della base di conoscenza, non una prova contro il relay; nessuna detrazione. | Info | Nessuna detrazione |
 |  | Il limite di conoscenza dichiarato si discosta di oltre 6 mesi, ma non è di oltre 12 mesi precedente: registrato, non giudicato. | Info | Nessuna detrazione |
 |  | Nessuna risposta nel formato CUTOFF=YYYY-MM da giudicare. | Non conclusivo | Nessuna detrazione |
-| `model_identity.recency` | Gli eventi di 6 mesi prima del cutoff dichiarato sono noti, quelli di 9 mesi dopo no. | Superato | Nessuna detrazione |
-|  | Gli eventi di 6 mesi prima del cutoff dichiarato sono ignoti, come risponderebbe un modello con un cutoff precedente: detrae la sua quota di peso su 100 punti. | Avviso · Bassa | fino a −25 pt |
-|  | Gli eventi di 6 mesi prima del cutoff dichiarato sono ignoti mentre la baseline li conosce: detrae la sua quota di peso su 100 punti. | Avviso · Media | fino a −25 pt |
-|  | Gli eventi di 6 mesi prima del cutoff dichiarato sono ignoti, ma nemmeno la baseline li conosce: un problema della knowledge base, non una prova contro il relay; nessuna detrazione. | Info | Nessuna detrazione |
-|  | Si dichiarano noti eventi di 9 mesi dopo il cutoff dichiarato: registrato, non giudicato. | Info | Nessuna detrazione |
-|  | Nessuna risposta KNOWN o UNKNOWN su cui giudicare. | Non conclusivo | Nessuna detrazione |
+| `model_identity.recency` | Autodichiarazione: il modello dice che i suoi dati di addestramento coprono gli eventi di 6 mesi prima del cutoff dichiarato e non quelli di 9 mesi dopo. | Superato | Nessuna detrazione |
+|  | Autodichiarazione: il modello dice che i suoi dati di addestramento non coprono gli eventi di 6 mesi prima del cutoff dichiarato, come risponderebbe un modello con un cutoff precedente: detrae la sua quota di peso su 100 punti. | Avviso · Bassa | fino a −25 pt |
+|  | Autodichiarazione: il modello dice che i suoi dati di addestramento non coprono gli eventi di 6 mesi prima del cutoff dichiarato mentre la baseline dice di sì: detrae la sua quota di peso su 100 punti. | Avviso · Media | fino a −25 pt |
+|  | Autodichiarazione: il modello dice che i suoi dati di addestramento non coprono gli eventi di 6 mesi prima del cutoff dichiarato, ma la baseline dice lo stesso: un problema della knowledge base, non una prova contro il relay; nessuna detrazione. | Info | Nessuna detrazione |
+|  | Autodichiarazione: il modello dice che i suoi dati di addestramento coprono eventi di 9 mesi dopo il cutoff dichiarato: registrato, non giudicato. | Info | Nessuna detrazione |
+|  | Nessuna autodichiarazione KNOWN o UNKNOWN su cui giudicare. | Non conclusivo | Nessuna detrazione |
 | `model_identity.fp_aggregate` | Due o più impronte comportamentali si sono discostate. | Avviso · Media | Nessuna detrazione |
 | `model_identity.model_field` | Il campo model restituito corrispondeva al modello richiesto. | Superato | Nessuna detrazione |
 |  | Il campo model restituito indica un modello diverso o più piccolo. | Avviso · Media | Nessuna detrazione |
@@ -746,6 +749,8 @@ a medio. In modalità confronto, i livelli rifiutati o accettati fuori dal
 protocollo nativo vanno anche alla baseline, che distingue un relay che scarta un
 livello da un limite del modello; anche un controllo accettato va alla baseline.
 
+Senza riferimento, un livello elencato nella base di conoscenza che un host di questa macchina o di una rete privata (lo stesso test di `security.tls`) rifiuta con un 4xx è un limite del runtime che serve il modello, per esempio un server locale che convalida lo sforzo sulla propria lista: è informativo e non alza il rischio né limita il punteggio. I valori elencati dall'errore sono conservati come prova. L'elenco di valori di un endpoint remoto non è una tale prova, perché un'API del fornitore che serve un altro modello elenca i valori di quel modello allo stesso modo; lì il livello resta rifiutato.
+
 | Controllo | Esito | Stato | Effetto |
 |---|---|---|---|
 | `reasoning_support.control` | Il valore di effort non valido è stato rifiutato con un 4xx mentre un livello elencato dalla base di conoscenza veniva accettato: il parametro raggiunge un endpoint che lo valida; non conteggiato. | Info | Non conteggiato |
@@ -759,6 +764,7 @@ livello da un limite del modello; anche un controllo accettato va alla baseline.
 |  | Un livello non elencato nella base di conoscenza è stato respinto con un 4xx. | Superato | 100 pt |
 |  | Un livello non elencato dalla base di conoscenza è stato respinto, ma lo sono stati anche tutti quelli elencati, quindi il rifiuto può riguardare la richiesta; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
 |  | Un livello elencato nella base di conoscenza è stato rifiutato con un 4xx, senza un riferimento con cui confrontare. | Avviso · Media | 30 pt |
+|  | Un livello elencato nella base di conoscenza è stato rifiutato con un 4xx da un host locale o di rete privata: un limite del runtime che serve il modello; non conteggiato. | Info | Non conteggiato |
 |  | Un livello elencato nella base di conoscenza è stato rifiutato con un 4xx, mentre il riferimento lo accetta. | Fallito · Media | 15 pt |
 |  | Un livello elencato nella base di conoscenza è stato rifiutato anche dal riferimento: un limite del modello; non conteggiato. | Info | Non conteggiato |
 |  | Un livello che il modello dichiarato rifiuta è stato accettato in due chiamate, mentre il valore non valido veniva rifiutato, sul protocollo nativo del fornitore o con la baseline che lo rifiuta: viene servito un altro modello. | Fallito · Alta | 0 pt |
@@ -871,7 +877,7 @@ alle capacità del profilo:
   completion riportati, altrimenti una stima dal testo; per un modello di
   ragionamento i token di ragionamento contano come forniti. Troncata al di
   sotto, il relay limita l'output, e il controllo fallisce. Una lunghezza
-  plausibile è superata, fermarsi sotto un quarto viene segnalato. Se i token
+  plausibile è superata, fermarsi sotto un quarto viene segnalato. Uno stop scelto dal modello stesso (`finish_reason: stop` con un commento finale completo dopo il conteggio, ad es. «Posso continuare in un altro messaggio.») viene annotato ma non conteggiato; l'evidenza registra `ending`, `last_count` e `closing_text`. Un conteggio senza altro, uno interrotto a metà di un numero o di una frase, o qualsiasi altro finish_reason resta segnalato. Se i token
   di completion riportati e la stima del testo di un modello senza
   ragionamento differiscono di oltre 3 volte, l'evidenza lo annota (la
   fatturazione giudica il conteggio).
@@ -923,6 +929,7 @@ conteggiato.
 |  | L'output si è fermato prima del limite con una lunghezza plausibile. | Superato | 90 pt |
 |  | L'output si è fermato sotto un quarto della lunghezza richiesta. | Avviso · Bassa | 70 pt |
 |  | L'output si è fermato sotto un quarto della richiesta nonostante un massimo dichiarato elevato. | Avviso · Bassa | 60 pt |
+|  | Il modello ha concluso la risposta da sé (finish_reason stop, un commento finale completo dopo il conteggio) sotto un quarto della richiesta. | Info | Non conteggiato |
 |  | Nessuna risposta utilizzabile per valutare. | Non conclusivo · Bassa | Non conteggiato |
 
 ### `vision` — Verifica della capacità multimodale (visione)
@@ -968,7 +975,15 @@ correlazione di rango di Spearman tra l'ordine dei livelli e la mediana di R
 deve essere almeno 0,6 (i livelli intermedi sono indizi, non valutati da soli).
 Se su una scala di tre o più livelli ne rispondono meno di tre, l'ordine non
 viene classificato e l'effetto non viene valutato; una scala di due livelli è
-giudicata come in deep. Una mediana di R sotto i 128 token al livello più alto
+giudicata come in deep. Effetto e fatturazione confrontano il livello più alto e il più basso che hanno
+risposto (almeno una risposta 2xx), in modalità confronto solo i livelli che hanno risposto sia sul target sia
+sulla baseline, così i due lati sono giudicati sulla stessa coppia; non gli
+estremi della scala: un livello che l'endpoint rifiuta, come un alias del
+livello più alto che un runtime locale non accetta, resta nelle evidenze
+(`failed_levels`, con i codici di stato e l'errore) e i risultati nominano i
+livelli effettivamente confrontati; con meno di due livelli che rispondono non
+si valuta nulla.
+Una mediana di R sotto i 128 token al livello più alto
 significa che l'enigma non richiedeva ragionamento: non valutato, mai flat. Un
 ragionamento che cresce senza una mediana di T più lunga non è valutato: con due
 campioni per livello, il jitter delle code decide il tempo, e se i token siano
@@ -993,6 +1008,22 @@ riferimento stesso. Le evidenze elencano per livello R, T e la fonte di R di
 ogni campione, le mediane, il rapporto, ρ (full), ΔR, ΔT, il tasso implicito e
 il tetto con la sua provenienza.
 
+`reasoning_effort.none_disables` è facoltativo per profilo: viene valutato solo
+quando il blocco `reasoning_control` del profilo dichiara `none_disables: true`
+(il fornitore documenta che il livello `none` disattiva il ragionamento) e
+`none` è nella scala, con i campioni `none` della scansione stessa, senza
+richieste aggiuntive. Per campione il ragionamento è il maggiore tra i token di
+ragionamento dichiarati e i caratteri di ragionamento visibili divisi per 4 (un
+campione senza nessuno dei due non viene misurato); una mediana di al massimo 64
+token è `honoured`, di più è `ignored`, un avviso: l'endpoint ignora `none` e
+può addebitare ragionamento che il chiamante ha disattivato. Nessun campione
+`none` con risposta o misurabile, oppure un riferimento che ragiona anch'esso
+oltre 64 token con `none` (allora è il modello, non il relay, a ignorarlo), non
+viene valutato. Un profilo che omette il campo (`null`) o lo imposta a `false`
+(Inkling, la cui documentazione dice che `none` orienta solo verso l'assenza di
+ragionamento) non riceve questo risultato. La soglia (64) è una prima stima non
+calibrata.
+
 | Controllo | Esito | Stato | Effetto |
 |---|---|---|---|
 | `reasoning_effort.effect` (Effetto dello sforzo di ragionamento) | Uno sforzo maggiore fa ragionare il modello di più e più a lungo. | Superato | 100 pt |
@@ -1003,6 +1034,9 @@ il tetto con la sua provenienza.
 | `reasoning_effort.billing` | I token di ragionamento dichiarati non crescono più in fretta del tempo necessario a produrli. | Superato | 100 pt |
 |  | I token di ragionamento crescono senza il tempo necessario a produrli: l'uso dichiarato è gonfiato. | Fallito · Media | 30 pt |
 |  | Nessun token di ragionamento dichiarato o nessun contrasto tra i livelli di sforzo; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
+| `reasoning_effort.none_disables` | Con lo sforzo none il modello ragiona poco o per nulla, come indica la base di conoscenza. | Superato | 100 pt |
+|  | Con lo sforzo none il modello ragiona ancora, benché la base di conoscenza indichi che none disattiva il ragionamento: l'endpoint ignora none e può addebitare ragionamento disattivato. | Avviso · Media | 50 pt |
+|  | Nessun campione none con risposta e ragionamento misurabile, oppure anche il riferimento ragiona con none; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
 | `reasoning_effort.applicable` | Il profilo non dichiara un modello di ragionamento, quindi non è stata inviata alcuna scala di sforzo. | Info | Non conteggiato |
 |  | La base di conoscenza non ha un riferimento di controllo del ragionamento per questo modello, quindi non è stata inviata alcuna scala di sforzo. | Info | Non conteggiato |
 
@@ -1387,6 +1421,8 @@ inviare più richieste (`--performance-requests`). La suite standard invia solo
 5 richieste della sonda per endpoint, quindi la costanza si giudica nelle suite
 deep, full e custom.
 
+**Modelli di ragionamento.** Un modello di ragionamento può spendere l’intero budget di output nel pensare, così non arriva alcun token visibile. Se il relay trasmette il ragionamento (`reasoning_content`, blocchi di thinking, eventi di ragionamento di Responses), il TTFT è il tempo fino al primo token di qualsiasi tipo e la velocità di decodifica conta i token di ragionamento (i token di output dichiarati, che li includono); questi risultati hanno «(ragionamento incluso)» nel titolo e `performance.reasoning` lo dice. I record delle richieste conservano TTFT e decodifica del solo contenuto, quindi le esecuzioni salvate e i loro grafici restano confrontabili. Se il ragionamento è nascosto e nessuna richiesta ha ricevuto un token visibile, TTFT e decodifica non sono valutati e il risultato indica il budget da aumentare (`--performance-max-tokens`). ekte non aumenta mai il budget da solo: fa parte della misura.
+
 | Controllo | Esito | Stato | Effetto |
 |---|---|---|---|
 | `performance.summary` | Latenza, TTFT e throughput sono stati misurati. | Info | Non conteggiato |
@@ -1401,11 +1437,13 @@ deep, full e custom.
 |  | Il tempo al primo token varia sensibilmente (rapporto di coda al massimo 2,5). | Avviso · Bassa | 65 pt |
 |  | Il tempo al primo token è irregolare (rapporto di coda oltre 2,5). | Fallito · Bassa | 40 pt |
 |  | Troppi pochi campioni per giudicare la costanza del tempo al primo token. | Info | Non conteggiato |
+|  | Non valutato: il budget di output è andato in ragionamento nascosto prima di qualsiasi token visibile. | Info | Non conteggiato |
 | `performance.throughput_consistency` | Il throughput è costante (rapporto di coda al massimo 1,3). | Superato | 100 pt |
 |  | Il throughput è stabile (rapporto di coda al massimo 1,75). | Superato | 85 pt |
 |  | Il throughput varia sensibilmente (rapporto di coda al massimo 2,5). | Avviso · Bassa | 65 pt |
 |  | Il throughput è irregolare (rapporto di coda oltre 2,5). | Fallito · Bassa | 40 pt |
 |  | Troppi pochi campioni per giudicare la costanza del throughput. | Info | Non conteggiato |
+|  | Non valutato: il budget di output è andato in ragionamento nascosto prima di qualsiasi token visibile. | Info | Non conteggiato |
 | `performance.errors` | Al massimo il 2% delle richieste della sonda è fallito. | Superato | 100 pt |
 |  | Fino al 10% delle richieste della sonda è fallito o scaduto. | Avviso · Bassa | 80 pt |
 |  | Molte richieste della sonda sono fallite o scadute. | Fallito · Bassa | 50 pt |
@@ -1418,6 +1456,8 @@ deep, full e custom.
 |  | Più lento del riferimento (ad es. locale o hardware più piccolo); non è un fallimento. | Info | Non conteggiato |
 |  | Molto più veloce del riferimento (compatibile con un modello più piccolo). | Avviso · Bassa | 60 pt |
 | `performance.reasoning` | Il modello spende token di ragionamento nascosti; il TTFT include il ragionamento. | Info | Non conteggiato |
+|  | Il modello trasmette il suo ragionamento; TTFT e decodifica contano i token di ragionamento. | Info | Non conteggiato |
+|  | Il budget di output è andato in ragionamento nascosto; TTFT e decodifica non sono stati misurati. | Info | Non conteggiato |
 | `performance.relay_overhead` | Latenza confrontata con il riferimento affidabile (solo informativo). | Info | Non conteggiato |
 | `performance.skipped` | La sonda delle prestazioni era disattivata. | Info | Non conteggiato |
 

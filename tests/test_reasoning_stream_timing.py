@@ -39,6 +39,7 @@ async def test_chat_completions_reasoning_content_is_timed():
     assert out.ok and out.content == "answer"
     assert out.first_reasoning_ms is not None and out.ttft_ms is not None
     assert out.first_reasoning_ms <= out.ttft_ms
+    assert (out.chunk_count, out.reasoning_chunk_count) == (1, 1)
 
 
 async def test_chat_completions_without_reasoning_leaves_it_unset():
@@ -46,6 +47,7 @@ async def test_chat_completions_without_reasoning_leaves_it_unset():
     async with OpenAICompatibleClient(_target("openai"), transport=transport) as c:
         out = await c.complete(_SPEC)
     assert out.first_reasoning_ms is None
+    assert out.reasoning_chunk_count == 0
 
 
 async def test_anthropic_thinking_delta_is_timed():
@@ -63,6 +65,7 @@ async def test_anthropic_thinking_delta_is_timed():
         out = await c.complete(_SPEC)
     assert out.ok and out.content == "answer"
     assert out.first_reasoning_ms is not None and out.first_reasoning_ms <= (out.ttft_ms or 0)
+    assert (out.chunk_count, out.reasoning_chunk_count) == (1, 1)
 
 
 async def test_responses_reasoning_event_is_timed():
@@ -76,3 +79,4 @@ async def test_responses_reasoning_event_is_timed():
         out = await c.complete(_SPEC)
     assert out.ok and out.content == "answer"
     assert out.first_reasoning_ms is not None and out.first_reasoning_ms <= (out.ttft_ms or 0)
+    assert (out.chunk_count, out.reasoning_chunk_count) == (1, 1)

@@ -1,0 +1,77 @@
+# ekte knowledge base — Thinking Machines Lab (Inkling)
+# Researched from the official model card and Tinker docs (2026-12-06). Edit freely.
+provider: thinkingmachines
+last_verified: '2026-12-06'
+display_name: Thinking Machines Lab
+openai_compatible: true
+base_url_hints:
+- https://tinker.thinkingmachines.dev/services/tinker-prod/oai/api/v1
+- https://serving.thinkingmachines.dev/prod/oai/api/v1
+default_tool_format: openai_function
+models:
+- id: thinkingmachines/Inkling-2-Mini
+  aliases:
+  - Inkling-2-Mini
+  - inkling-2-mini
+  - thinkingmachines/Inkling-2-Mini:peft:262144
+  - thinkingmachines/Inkling-2-Mini:peft:65536:free
+  family: inkling-2
+  context_window_tokens: 1000000
+  max_output_tokens: -1
+  knowledge_cutoff: '2026-09-26'
+  tokenizer: null
+  modalities:
+  - text
+  - vision
+  - image
+  reasoning: true
+  tool_format: openai_function
+  supports_tools: true
+  supports_json_mode: false
+  supports_json_schema: false
+  usage_in_stream: true
+  identity_keywords:
+  - inkling
+  - thinking machines
+  - thinkingmachines
+  identity_forbidden:
+  - gpt
+  - openai
+  - chatgpt
+  - claude
+  - anthropic
+  - gemini
+  - google
+  - qwen
+  - alibaba
+  - deepseek
+  - llama
+  - meta
+  - mistral
+  reasoning_control:
+    efforts:
+    - none
+    - minimal
+    - low
+    - medium
+    - high
+    - xhigh
+    - max
+    default: high
+    visible: raw
+    none_disables: false
+    source: https://tinker-docs.thinkingmachines.ai/inference/openai/chat-completions/
+    verified: 2026-12
+  notes: 'Inkling 2 Mini, released 2026-11-20 by Thinking Machines Lab, Inc. under Apache 2.0 with open weights (Hugging Face thinkingmachines/Inkling-2-Mini; GGUF at ggml-org/Inkling-2-Mini-GGUF). Multimodal looped transformer: 24-layer decoder-only MoE (8 of 128 experts per token), the middle 12 layers run three times, 26.4B total and 5.4B active parameters (3.4B for a single pass). Text and image input, text output; context window up to 1M tokens (model card; the Tinker pricing page says it samples up to 1M tokens on both paid options, the free tier is limited to 64K). Post-training knowledge cutoff 2026-09-26 (model card). Max output and tokenizer are not published. Tinker type: Hybrid + Vision (reasons by default, chain-of-thought can be switched off by renderer or argument). Tinker OpenAI-compatible API: Chat Completions and Completions at https://tinker.thinkingmachines.dev/services/tinker-prod/oai/api/v1 (Tinker Serving at https://serving.thinkingmachines.dev/prod/oai/api/v1); the Tinker ids thinkingmachines/Inkling-2-Mini (64K train), :peft:262144 (256K train) and :peft:65536:free are aliases. reasoning_effort (chat-completions page, read 2026-12-06): "Thinking Machines models, such as Inkling, take a string or a number from 0.0 to 0.99. The default is 0.9. The strings map to numbers: none → 0.0, minimal → 0.1, low → 0.2, medium → 0.7, high → 0.9, and xhigh and max → 0.99." So max is an accepted alias of xhigh (same 0.99 scalar), and an unsupported value returns HTTP 400 listing the accepted ones. none does not disable reasoning: "effort=0.0 conditions the model toward no reasoning; it does not enforce a hard no-reasoning constraint" (thinking-effort cookbook), and the model card says the minimum effort "does not fully disable reasoning". Local runtimes may accept fewer strings (one LM Studio build rejected max, accepting none to xhigh); that is a runtime limit, not the model''s. Reasoning comes back in reasoning_content. The Tinker server ignores response_format (no JSON mode or JSON Schema) and tool_choice/parallel_tool_calls are checked after the fact (HTTP 422). No model-specific fingerprint has been measured yet.'
+relay_red_flags:
+- Asked who built it, the model names a rival lab (OpenAI, Anthropic, Google, Qwen, DeepSeek, Meta) instead of Thinking Machines Lab or Inkling.
+- An endpoint billed as Inkling-2-Mini rejects image input on the Tinker API, where Inkling models are documented to accept images.
+- An invalid reasoning_effort value is accepted silently where the Tinker API returns HTTP 400 listing the accepted values.
+- A paid Inkling-2-Mini endpoint fails well below 64K tokens of context.
+sources:
+- https://thinkingmachines.ai/model-card/inkling-2-mini/
+- https://tinker-docs.thinkingmachines.ai/tinker/models/models_and_pricing/
+- https://tinker-docs.thinkingmachines.ai/inference/openai/overview/
+- https://tinker-docs.thinkingmachines.ai/inference/openai/chat-completions/
+- https://tinker-docs.thinkingmachines.ai/cookbook/inkling/thinking-effort/
+- https://huggingface.co/thinkingmachines/Inkling-2-Mini

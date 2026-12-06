@@ -530,6 +530,10 @@
    "Vérification de la séquence d'arrêt non applicable",
    "La Responses API n'a pas de paramètre stop ; la séquence d'arrêt n'a pas été vérifiée et n'est pas comptée."
   ],
+  "protocol.stop_in_reasoning": [
+   "La séquence d'arrêt a coupé le raisonnement",
+   "Réponse vide avec finish_reason={finish_reason} après {reasoning_chars} caractères de raisonnement : la séquence d'arrêt a été appliquée au raisonnement."
+  ],
   "protocol.shape": [
    "Conformité de la structure de réponse",
    "finish_reason={finish_reason} ; usage complet : {has_usage}."
@@ -962,6 +966,10 @@
   "reasoning_effort.applicable": [
    "Effort de raisonnement non applicable",
    "Aucune échelle d'effort envoyée ; la vérification n'est pas comptée."
+  ],
+  "reasoning_effort.none_disables": [
+   "Raisonnement avec l'effort none",
+   "none : {median_reasoning} jetons de raisonnement (limite {threshold}) : {outcome}"
   ]
  }
 }

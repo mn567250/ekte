@@ -226,10 +226,12 @@ def test_validates_defaults_to_true_and_keeps_the_hash():
             r = kb.resolve(m.id, p.provider)
             if r is None or r.model.id != m.id:
                 continue
+            # none_disables (#398) is left out too while unset.
+            rc_new = {"validates"} | ({"none_disables"} if rc.none_disables is None else set())
             legacy = {
                 "provider": r.provider.model_dump(mode="json", exclude={"models"}),
                 "model": r.model.model_dump(mode="json",
-                                            exclude={"reasoning_control": {"validates"}}),
+                                            exclude={"reasoning_control": rc_new}),
             }
             assert json.dumps(snapshot(r), sort_keys=True) == json.dumps(_without_unset_date_bound(legacy), sort_keys=True)
 
@@ -391,3 +393,50 @@ def test_gemini_2_5_pro_cannot_turn_thinking_off():
     assert "none" not in efforts["gemini-2.5-pro"]
     assert efforts["gemini-2.5-pro"] == ["minimal", "low", "medium", "high"]
     assert efforts["gemini-2.5-flash"][0] == efforts["gemini-2.5-flash-lite"][0] == "none"
+
+
+# none_disables (#398) ---------------------------------------------------- #
+
+def test_none_disables_defaults_to_not_asserted_and_stays_out_of_the_snapshot():
+    base = load_knowledge_base(include_user=False).resolve("o3")
+    assert base is not None
+    snaps = []
+    for value in (None, True, False):
+        rc = ReasoningControl(**{**VALID, "efforts": ["none", "low", "high"], "default": "low"},
+                              none_disables=value)
+        model = base.model.model_copy(update={"reasoning_control": rc})
+        snaps.append(snapshot(base.model_copy(update={"model": model})))
+    assert _rc().none_disables is None
+    assert "none_disables" not in snaps[0]["model"]["reasoning_control"]
+    assert snaps[1]["model"]["reasoning_control"]["none_disables"] is True
+    assert snaps[2]["model"]["reasoning_control"]["none_disables"] is False
+    assert len({content_hash(s) for s in snaps}) == 3
+    back = resolved_from_snapshot(json.loads(json.dumps(snaps[1])))
+    assert back.model.reasoning_control is not None
+    assert back.model.reasoning_control.none_disables is True
+
+
+def test_none_disables_needs_none_in_efforts():
+    with pytest.raises(ValidationError, match="none_disables"):
+        _rc(none_disables=True)
+    with pytest.raises(ValidationError, match="none_disables"):
+        _rc(none_disables=False)
+    assert _rc(efforts=["none", "medium"], none_disables=True).none_disables is True
+
+
+def test_packaged_none_disables():
+    # Asserted only from the vendor's own documentation: Inkling says none does
+    # not hard-disable reasoning; GLM-5.2 says it
+    # switches thinking off.
+    kb = load_knowledge_base(include_user=False)
+    expected = {
+        ("thinkingmachines", "thinkingmachines/Inkling-2-Mini"): False,
+        ("glm", "glm-5.2"): True,
+    }
+    seen = {}
+    for p in kb.providers.values():
+        for m in p.models:
+            rc = m.reasoning_control
+            if rc is not None and rc.none_disables is not None:
+                seen[(p.provider, m.id)] = rc.none_disables
+    assert seen == expected

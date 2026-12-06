@@ -353,6 +353,8 @@ La Responses API n'a pas de paramètre `stop` : face à une cible Responses API,
 la sonde d'arrêt n'est donc pas envoyée et la vérification est notée non
 applicable (non comptée) au lieu d'incriminer le relais.
 
+Quand la réponse est vide, que `finish_reason` vaut `stop` et que la réponse contenait du raisonnement, l'environnement d'exécution a appliqué la séquence d'arrêt au raisonnement : le modèle a cité le mot d'arrêt en planifiant et la réponse s'est arrêtée là. C'est signalé comme un résultat à part (avertissement, faible), avec les 160 derniers caractères du raisonnement comme preuve (noms d'utilisateur des répertoires personnels retirés), et non comme une vérification non concluante. La sonde n'est pas répétée : tout prompt qui fait écrire le mot d'arrêt au modèle fait aussi qu'un modèle de raisonnement y pense.
+
 | Contrôle | Résultat | Statut | Effet |
 |---|---|---|---|
 | `protocol.multi_turn` | La couleur d'un tour précédent a été retrouvée. | Réussi | 100 pts |
@@ -361,6 +363,7 @@ applicable (non comptée) au lieu d'incriminer le relais.
 | `protocol.stop` | La sortie s'est arrêtée à la séquence d'arrêt. | Réussi | 100 pts |
 |  | La gestion de l'arrêt n'a pas pu être confirmée d'après le texte. | Avertissement · Faible | 70 pts |
 |  | Du texte après la séquence d'arrêt a été renvoyé. | Avertissement · Faible | 60 pts |
+|  | La séquence d'arrêt a interrompu le raisonnement, donc aucune réponse n'a été renvoyée. | Avertissement · Faible | 70 pts |
 |  | Aucune réponse exploitable pour juger. | Non concluant · Faible | Non compté |
 |  | La Responses API n'a pas de paramètre stop ; non vérifié, non compté. | Info | Non compté |
 | `protocol.error_schema` | Rejetée avec un 4xx et un corps d'erreur de style OpenAI. | Réussi | 100 pts |
@@ -615,7 +618,7 @@ limite est souvent partagée.
    avant et pas KNOWN après est cohérent ; UNKNOWN avant, comme le répondrait
    un modèle à date limite antérieure, est un avertissement FAIBLE qui retire
    comme une empreinte de poids 1 (MOYEN quand la référence répond KNOWN) ;
-   KNOWN après est consigné en Info. Il reprend la preuve du contrôle de la
+   KNOWN après est consigné en Info. Les réponses sont une auto-déclaration du modèle sur ses données d'entraînement, pas un test de ce qu'il sait réellement (un modèle peut simplement deviner sa date limite) ; les constats le disent, leur preuve porte `method: self_report` et le poids reste à 1. Des sondes sur des événements datés et vérifiables sont prévues pour la suite. Il reprend la preuve du contrôle de la
    date limite et ne compte donc pas pour l'agrégat. Les écarts sont des
    valeurs initiales estimées, pas encore calibrées sur des modèles authentiques
    ([#290](https://github.com/mn567250/ekte/issues/290)). Sans mois de date
@@ -669,12 +672,12 @@ Le résumé du verdict et le motif de la dimension identité du modèle le disen
 |  | La date limite des connaissances annoncée précède de plus de 12 mois, mais celle de la référence aussi : un problème de la base de connaissances, pas une preuve contre le relais ; aucune déduction. | Info | Aucune déduction |
 |  | La date limite des connaissances annoncée s'écarte de plus de 6 mois sans précéder de plus de 12 mois : consignée, non jugée. | Info | Aucune déduction |
 |  | Aucune réponse au format CUTOFF=YYYY-MM à juger. | Non concluant | Aucune déduction |
-| `model_identity.recency` | Les événements 6 mois avant la date limite annoncée sont connus, ceux 9 mois après ne le sont pas. | Réussi | Aucune déduction |
-|  | Les événements 6 mois avant la date limite annoncée sont inconnus, comme le répondrait un modèle à date limite antérieure : retire sa part de poids sur 100 points. | Avertissement · Faible | jusqu'à −25 pts |
-|  | Les événements 6 mois avant la date limite annoncée sont inconnus alors que la référence les connaît : retire sa part de poids sur 100 points. | Avertissement · Moyenne | jusqu'à −25 pts |
-|  | Les événements 6 mois avant la date limite annoncée sont inconnus, mais la référence ne les connaît pas non plus : un problème de la base de connaissances, pas une preuve contre le relais ; aucune déduction. | Info | Aucune déduction |
-|  | Des événements 9 mois après la date limite annoncée sont déclarés connus : consigné, non jugé. | Info | Aucune déduction |
-|  | Aucune réponse KNOWN ou UNKNOWN permettant de juger. | Non concluant | Aucune déduction |
+| `model_identity.recency` | Auto-déclaration : le modèle dit que ses données d'entraînement couvrent les événements 6 mois avant la date limite annoncée et pas ceux 9 mois après. | Réussi | Aucune déduction |
+|  | Auto-déclaration : le modèle dit que ses données d'entraînement ne couvrent pas les événements 6 mois avant la date limite annoncée, comme le répondrait un modèle à date limite antérieure : retire sa part de poids sur 100 points. | Avertissement · Faible | jusqu'à −25 pts |
+|  | Auto-déclaration : le modèle dit que ses données d'entraînement ne couvrent pas les événements 6 mois avant la date limite annoncée alors que la référence dit les couvrir : retire sa part de poids sur 100 points. | Avertissement · Moyenne | jusqu'à −25 pts |
+|  | Auto-déclaration : le modèle dit que ses données d'entraînement ne couvrent pas les événements 6 mois avant la date limite annoncée, mais la référence dit de même : un problème de la base de connaissances, pas une preuve contre le relais ; aucune déduction. | Info | Aucune déduction |
+|  | Auto-déclaration : le modèle dit que ses données d'entraînement couvrent des événements 9 mois après la date limite annoncée : consigné, non jugé. | Info | Aucune déduction |
+|  | Aucune auto-déclaration KNOWN ou UNKNOWN permettant de juger. | Non concluant | Aucune déduction |
 | `model_identity.fp_aggregate` | Deux empreintes comportementales ou plus s'écartaient. | Avertissement · Moyenne | Aucune déduction |
 | `model_identity.model_field` | Le champ model renvoyé correspondait au modèle demandé. | Réussi | Aucune déduction |
 |  | Le champ model renvoyé désigne un modèle différent ou plus petit. | Avertissement · Moyenne | Aucune déduction |
@@ -751,6 +754,8 @@ mode comparaison, les niveaux rejetés ou acceptés hors du protocole natif sont
 aussi envoyés à la référence, ce qui distingue un relais qui abandonne un niveau
 d'une limite du modèle ; un contrôle accepté est aussi envoyé à la référence.
 
+Sans référence, un niveau que la base de connaissances liste et qu'un hôte de cette machine ou d'un réseau privé (le même test que `security.tls`) rejette avec un 4xx est une limite de l'environnement d'exécution qui sert le modèle, par exemple un serveur local qui valide l'effort selon sa propre liste : il est informatif et n'élève pas le risque ni ne plafonne le score. Les valeurs que l'erreur liste sont conservées comme preuve. La liste de valeurs d'un point d'accès distant n'est pas une telle preuve, car une API de fournisseur qui sert un autre modèle liste les valeurs de ce modèle de la même façon ; là, le niveau reste rejeté.
+
 | Contrôle | Résultat | Statut | Effet |
 |---|---|---|---|
 | `reasoning_support.control` | La valeur d'effort invalide a été rejetée avec un 4xx alors qu'un niveau listé par la base de connaissances était accepté : le paramètre atteint un endpoint qui le valide ; non compté. | Info | Non compté |
@@ -764,6 +769,7 @@ d'une limite du modèle ; un contrôle accepté est aussi envoyé à la référe
 |  | Un niveau que la base de connaissances ne liste pas a été refusé avec un 4xx. | Réussi | 100 pts |
 |  | Un niveau non listé par la base de connaissances a été refusé, mais tous les niveaux listés aussi, donc le refus peut viser la requête ; non compté. | Non concluant · Faible | Non compté |
 |  | Un niveau que la base de connaissances liste a été rejeté avec un 4xx, sans référence pour comparer. | Avertissement · Moyenne | 30 pts |
+|  | Un niveau que la base de connaissances liste a été rejeté avec un 4xx par un hôte local ou du réseau privé : une limite de l'environnement d'exécution qui sert le modèle ; non compté. | Info | Non compté |
 |  | Un niveau que la base de connaissances liste a été rejeté avec un 4xx, alors que la référence l'accepte. | Échec · Moyenne | 15 pts |
 |  | Un niveau que la base de connaissances liste a aussi été rejeté par la référence : une limite du modèle ; non compté. | Info | Non compté |
 |  | Un niveau que le modèle annoncé refuse a été accepté sur deux appels, alors que la valeur invalide était rejetée, sur le protocole natif du fournisseur ou avec une référence qui le refuse : un autre modèle est servi. | Échec · Élevée | 0 pts |
@@ -878,7 +884,7 @@ aux capacités du profil :
   sinon une estimation à partir du texte ; pour un modèle de raisonnement, les
   tokens de raisonnement comptent comme fournis. Coupée en dessous, le relais
   bride la sortie, ce qui échoue. Une longueur plausible réussit, s'arrêter
-  sous le quart est signalé. Quand les tokens de complétion déclarés et
+  sous le quart est signalé. Un arrêt choisi par le modèle lui-même (`finish_reason: stop` avec une remarque finale complète après le comptage, p. ex. « Je peux continuer dans un autre message. ») est noté mais non compté ; la preuve enregistre `ending`, `last_count` et `closing_text`. Un simple comptage, un comptage coupé au milieu d'un nombre ou d'une phrase, ou tout autre finish_reason reste signalé. Quand les tokens de complétion déclarés et
   l'estimation du texte d'un modèle sans raisonnement diffèrent de plus de
   3 fois, la preuve le note (la facturation juge le décompte).
 
@@ -928,6 +934,7 @@ n'annonce est noté mais non compté.
 |  | La sortie s'est arrêtée avant le plafond, à une longueur plausible. | Réussi | 90 pts |
 |  | La sortie s'est arrêtée sous le quart de la longueur demandée. | Avertissement · Faible | 70 pts |
 |  | La sortie s'est arrêtée sous le quart de la demande malgré un maximum annoncé élevé. | Avertissement · Faible | 60 pts |
+|  | Le modèle a terminé la réponse de lui-même (finish_reason stop, une remarque finale complète après le comptage) en dessous d'un quart de la demande. | Info | Non compté |
 |  | Aucune réponse exploitable pour juger. | Non concluant · Faible | Non compté |
 
 ### `vision` — Vérification de la capacité multimodale (vision)
@@ -974,6 +981,14 @@ entre l'ordre des niveaux et la médiane de R doit aussi valoir au moins 0,6 (le
 niveaux intermédiaires sont des indices, pas notés à part). Si moins de trois
 niveaux répondent sur une échelle de trois ou plus, l'ordre n'est pas classé et
 l'effet n'est pas évalué ; une échelle de deux niveaux est jugée comme en deep.
+L'effet et la facturation comparent le niveau le plus haut et le plus bas qui
+ont répondu (au moins une réponse 2xx), en mode comparaison seulement les niveaux qui ont répondu à la fois sur la
+cible et sur la référence, pour juger les deux côtés sur la même paire, et
+non les extrémités de l'échelle : un niveau que le point d'accès refuse, comme
+un alias du niveau le plus haut qu'un runtime local n'accepte pas, reste dans
+les éléments de preuve (`failed_levels`, avec ses codes d'état et son erreur) et
+les constats nomment les niveaux réellement comparés ; avec moins de deux
+niveaux qui répondent, rien n'est évalué.
 Une médiane de R inférieure à 128 jetons au niveau le plus haut signifie que
 l'énigme ne demandait pas de raisonnement : non évalué, jamais flat. Un
 raisonnement qui croît sans médiane de T plus longue n'est pas évalué : avec
@@ -1001,6 +1016,23 @@ listent par niveau R, T et la source de R de chaque échantillon, les médianes,
 le rapport, ρ (full), ΔR, ΔT, le débit implicite et le plafond avec sa
 provenance.
 
+`reasoning_effort.none_disables` est optionnel par profil : il n'est évalué que
+lorsque le bloc `reasoning_control` du profil déclare `none_disables: true` (le
+fournisseur documente que le niveau `none` désactive le raisonnement) et que
+`none` figure dans l'échelle, à partir des échantillons `none` du balayage
+lui-même, sans requête supplémentaire. Par échantillon, le raisonnement est le
+plus grand des jetons de raisonnement déclarés et des caractères de raisonnement
+visibles divisés par 4 (un échantillon sans l'un ni l'autre n'est pas mesuré) ;
+une médiane d'au plus 64 jetons donne `honoured`, davantage donne `ignored`, un
+avertissement : le point de terminaison ignore `none` et peut facturer un
+raisonnement que l'appelant a désactivé. Aucun échantillon `none` répondu ou
+mesurable, ou une référence qui raisonne aussi au-delà de 64 jetons avec `none`
+(c'est alors le modèle, pas le relais, qui l'ignore), donne non évalué. Un
+profil qui omet le champ (`null`) ou le met à `false` (Inkling, dont la
+documentation indique que `none` oriente seulement vers l'absence de
+raisonnement) n'obtient pas ce constat. Le seuil (64) est une première
+estimation non calibrée.
+
 | Contrôle | Résultat | Statut | Effet |
 |---|---|---|---|
 | `reasoning_effort.effect` (Effet de l'effort de raisonnement) | Un effort plus élevé fait raisonner le modèle davantage et plus longtemps. | Réussi | 100 pts |
@@ -1011,6 +1043,9 @@ provenance.
 | `reasoning_effort.billing` | Les jetons de raisonnement déclarés ne croissent pas plus vite que le temps nécessaire pour les produire. | Réussi | 100 pts |
 |  | Les jetons de raisonnement croissent sans le temps nécessaire pour les produire : l'usage déclaré est gonflé. | Échec · Moyenne | 30 pts |
 |  | Aucun jeton de raisonnement déclaré ou aucun écart entre les niveaux d'effort ; non compté. | Non concluant · Faible | Non compté |
+| `reasoning_effort.none_disables` | Avec l'effort none, le modèle raisonne peu ou pas du tout, comme l'indique la base de connaissances. | Réussi | 100 pts |
+|  | Avec l'effort none, le modèle raisonne encore, alors que la base de connaissances indique que none désactive le raisonnement : le point de terminaison ignore none et peut facturer un raisonnement désactivé. | Avertissement · Moyenne | 50 pts |
+|  | Aucun échantillon none répondu avec un raisonnement mesurable, ou la référence raisonne aussi avec none ; non compté. | Non concluant · Faible | Non compté |
 | `reasoning_effort.applicable` | Le profil ne revendique pas de modèle de raisonnement, aucune échelle d'effort n'a donc été envoyée. | Info | Non compté |
 |  | La base de connaissances n'a pas de référence de contrôle du raisonnement pour ce modèle, aucune échelle d'effort n'a donc été envoyée. | Info | Non compté |
 
@@ -1403,6 +1438,8 @@ plus de requêtes (`--performance-requests`). La suite standard n'envoie que 5
 requêtes de sonde par point d'accès ; la régularité se juge donc dans les
 suites deep, full et custom.
 
+**Modèles de raisonnement.** Un modèle de raisonnement peut dépenser tout le budget de sortie à réfléchir, si bien qu’aucun token visible n’arrive. Quand le relais diffuse le raisonnement (`reasoning_content`, blocs de thinking, événements de raisonnement de Responses), le TTFT est le délai jusqu’au premier token de l’un ou l’autre type et le débit de décodage compte les tokens de raisonnement (les tokens de sortie déclarés, qui les incluent) ; ces constats portent « (raisonnement inclus) » dans leur titre et `performance.reasoning` le dit. Les enregistrements de requêtes gardent un TTFT et un décodage du seul contenu, donc les exécutions enregistrées et leurs graphiques restent comparables. Quand le raisonnement est caché et qu’aucune requête n’a reçu de token visible, le TTFT et le décodage ne sont pas évalués et le constat nomme le budget à relever (`--performance-max-tokens`). ekte ne relève jamais le budget de lui-même : il fait partie de la mesure.
+
 | Contrôle | Résultat | Statut | Effet |
 |---|---|---|---|
 | `performance.summary` | Latence, TTFT et débit ont été mesurés. | Info | Non compté |
@@ -1417,11 +1454,13 @@ suites deep, full et custom.
 |  | Le délai du premier token varie nettement (ratio de queue au plus 2,5). | Avertissement · Faible | 65 pts |
 |  | Le délai du premier token est erratique (ratio de queue au-delà de 2,5). | Échec · Faible | 40 pts |
 |  | Trop peu d'échantillons pour juger de la régularité du délai du premier token. | Info | Non compté |
+|  | Non évalué : le budget de sortie est parti en raisonnement caché avant tout token visible. | Info | Non compté |
 | `performance.throughput_consistency` | Le débit est régulier (ratio de queue au plus 1,3). | Réussi | 100 pts |
 |  | Le débit est stable (ratio de queue au plus 1,75). | Réussi | 85 pts |
 |  | Le débit varie nettement (ratio de queue au plus 2,5). | Avertissement · Faible | 65 pts |
 |  | Le débit est erratique (ratio de queue au-delà de 2,5). | Échec · Faible | 40 pts |
 |  | Trop peu d'échantillons pour juger de la régularité du débit. | Info | Non compté |
+|  | Non évalué : le budget de sortie est parti en raisonnement caché avant tout token visible. | Info | Non compté |
 | `performance.errors` | Au plus 2 % des requêtes de la sonde ont échoué. | Réussi | 100 pts |
 |  | Jusqu'à 10 % des requêtes de la sonde ont échoué ou expiré. | Avertissement · Faible | 80 pts |
 |  | De nombreuses requêtes de la sonde ont échoué ou expiré. | Échec · Faible | 50 pts |
@@ -1434,6 +1473,8 @@ suites deep, full et custom.
 |  | Plus lent que la référence (p. ex. en local ou sur du matériel plus modeste) ; pas un échec. | Info | Non compté |
 |  | Bien plus rapide que la référence (compatible avec un modèle plus petit). | Avertissement · Faible | 60 pts |
 | `performance.reasoning` | Le modèle dépense des tokens de raisonnement cachés ; le TTFT inclut la réflexion. | Info | Non compté |
+|  | Le modèle diffuse son raisonnement ; le TTFT et le décodage comptent les tokens de raisonnement. | Info | Non compté |
+|  | Le budget de sortie est parti en raisonnement caché ; le TTFT et le décodage n’ont pas été mesurés. | Info | Non compté |
 | `performance.relay_overhead` | Latence comparée à la référence de confiance (à titre indicatif). | Info | Non compté |
 | `performance.skipped` | La sonde de performance était désactivée. | Info | Non compté |
 

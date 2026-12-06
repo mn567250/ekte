@@ -14,6 +14,16 @@
   données (vous la conservez, voir [Surveillance](monitoring.md)), si bien qu'une
   copie du répertoire ne révèle aucune clé API. Le répertoire reste accessible à
   vous seul.
+- **Masquage.** Tout ce qu'ekte conserve d'une exécution (rapports, historique,
+  fichiers de preuves) passe d'abord par un même filtre. Il retire vos clés
+  d'API, les autres chaînes qui ressemblent à des clés (`sk-…`, `AIza…`,
+  `Bearer …`) et les en-têtes sensibles, et il abrège en `~/` les chemins de
+  répertoire personnel qui nomment un utilisateur (`/Users/<nom>/`,
+  `/home/<nom>/`, `/var/home/<nom>/`, `C:\Users\<nom>\`, y compris échappés en JSON) : une erreur
+  amont contenant la trace d'un serveur local ne révèle pas votre nom
+  d'utilisateur. Cela vaut pour les messages d'erreur, les corps d'erreur bruts
+  et, dans le fichier de preuves, les corps des requêtes et réponses et les
+  erreurs.
 - **Répertoire de données.** `~/.ekte` (ou `EKTE_DATA_DIR`), créé en `0700` avec
   des fichiers en `0600` : `history.db` (historique des audits), `watches.db`
   (surveillances, clés chiffrées comprises) et `kb.db` (vos entrées de la base
@@ -34,7 +44,9 @@
   constat puisse être vérifié par rapport à ce qui a réellement été envoyé et
   reçu. Vos clés d'API, les valeurs de `--header`, `Authorization`, les cookies
   et les autres en-têtes sensibles sont retirés avant toute écriture ; prompts
-  et réponses sont conservés tels quels. Supprimer une exécution supprime son
+  et réponses sont conservés tels quels, sauf que les clés d'API et les noms
+  d'utilisateur des chemins de répertoire personnel en sont retirés (voir
+  Masquage plus haut). Supprimer une exécution supprime son
   fichier. Désactivez-le par exécution (le réglage **Requêtes/réponses brutes**
   du formulaire d'audit, ou `"evidence": false` dans `POST /api/v1/jobs`), par
   surveillance, ou pour tout le serveur (`ekte serve --no-evidence`,

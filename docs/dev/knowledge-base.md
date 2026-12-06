@@ -118,6 +118,7 @@ provider's official documentation.
       openai: reasoning_effort
     extra: {}                                  # optional body fields sent with every effort probe (native protocol only)
     validates: true                            # optional; false = the native API accepts any effort value
+    none_disables: null                        # optional; true/false = the source says none does / does not switch reasoning off
     source: https://docs.example.test/reasoning
     verified: 2026-11                          # YYYY-MM the block was checked against source
 ```
@@ -165,6 +166,16 @@ optional model field to `_OMIT_WHEN_NONE` there for the same reason; a later
 outside `efforts` instead of rejecting it; `reasoning_support` then reports an
 accepted control value as INFO (#368). Set it only from documentation or an
 observation against the vendor's own API.
+
+`none_disables` (#398) records whether the level `none` switches reasoning
+off: `null` (the default, left out of the snapshot) = not asserted, `true` =
+the vendor documents it, `false` = the vendor documents that `none` still
+reasons (Inkling: "does not enforce a hard no-reasoning constraint"). It is an
+error without `none` in `efforts`. `reasoning_effort` judges the sweep's own
+`none` samples against `NONE_MAX_REASONING_TOKENS` (`reasoning_probe.py`) only
+for `true`, so the check is opt-in: never set `true` by analogy with another
+model of the vendor. Packaged `true`: GLM-5.2 only (z.ai thinking docs: none/minimal
+skip thinking); a `true` needs a direct quote from the vendor's documentation.
 
 The knowledge base stores no native protocol per vendor;
 `ResolvedProfile.native_protocols()` derives it from fields it already has: the

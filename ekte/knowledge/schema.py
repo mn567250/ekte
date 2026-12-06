@@ -168,6 +168,12 @@ class ReasoningControl(BaseModel):
     # then ``reasoning_support`` does not count an accepted invalid value.
     # Left out of the profile snapshot while True (the hash stays the same).
     validates: bool = True
+    # Whether the lowest level ``none`` switches reasoning off (#398): True only
+    # where the vendor documents it, False where it documents the opposite
+    # (Inkling: none only conditions the model toward no reasoning), None = not
+    # asserted. ``reasoning_effort`` judges the ``none`` samples of its sweep
+    # only when True. Left out of the profile snapshot while None.
+    none_disables: bool | None = None
     source: str = ""
     verified: str | None = None  # YYYY-MM the entry was checked against ``source``
 
@@ -196,6 +202,14 @@ class ReasoningControl(BaseModel):
         efforts = info.data.get("efforts")
         if v is not None and efforts is not None and v not in efforts:
             raise ValueError(f"{v!r} is not one of efforts {efforts}")
+        return v
+
+    @field_validator("none_disables")
+    @classmethod
+    def _none_disables(cls, v: bool | None, info: ValidationInfo) -> bool | None:
+        efforts = info.data.get("efforts")
+        if v is not None and efforts is not None and "none" not in efforts:
+            raise ValueError("is only meaningful when efforts lists none")
         return v
 
     @field_validator("params")

@@ -32,6 +32,8 @@
   "Effort parameter not validated by the vendor": "Innsatsparameteren valideres ikke av leverandøren",
   "Effort parameter not validated by the baseline either": "Innsatsparameteren valideres heller ikke av referansen",
   "Effort parameter check refused for another reason": "Kontroll av innsatsparameteren avvist av en annen grunn",
-  "Run the check on the vendor's native protocol, or in compare mode against the vendor's API, to tell a translation layer from another model.": "Kjør kontrollen på leverandørens native protokoll, eller i sammenligningsmodus mot leverandørens API, for å skille et oversettelseslag fra en annen modell."
+  "Run the check on the vendor's native protocol, or in compare mode against the vendor's API, to tell a translation layer from another model.": "Kjør kontrollen på leverandørens native protokoll, eller i sammenligningsmodus mot leverandørens API, for å skille et oversettelseslag fra en annen modell.",
+  "A level the knowledge base lists was rejected with a 4xx by a local or private-network host: a limit of the serving runtime; not counted.": "Et nivå kunnskapsbasen oppgir, ble avvist med 4xx av en lokal vert eller en vert i et privat nettverk: en begrensning i kjøremiljøet som serverer modellen; telles ikke.",
+  "The local runtime refuses a level the claimed model documents: a limit of the runtime, not evidence of another model. Update the runtime, or use a level it lists.": "Det lokale kjøremiljøet avviser et nivå den oppgitte modellen dokumenterer: en begrensning i kjøremiljøet, ikke bevis på en annen modell. Oppdater kjøremiljøet, eller bruk et nivå det oppgir."
  }
 }
