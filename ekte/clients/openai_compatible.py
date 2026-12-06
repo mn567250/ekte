@@ -403,6 +403,7 @@ class OpenAICompatibleClient(BaseHTTPClient):
         content_parts: list[str] = []
         tool_call_parts: list[dict[str, Any]] = []
         chunk_timings: list[float] = []
+        reasoning_chunks = 0
         usage: dict[str, Any] | None = None
         model_returned: str | None = None
         finish_reason: str | None = None
@@ -441,8 +442,10 @@ class OpenAICompatibleClient(BaseHTTPClient):
                     choices = event.get("choices") or []
                     if choices and isinstance(choices[0], dict):
                         finish_reason = choices[0].get("finish_reason") or finish_reason
-                    if first_reasoning_at is None and extract_reasoning_delta(event):
-                        first_reasoning_at = time.perf_counter()
+                    if extract_reasoning_delta(event):
+                        reasoning_chunks += 1
+                        if first_reasoning_at is None:
+                            first_reasoning_at = time.perf_counter()
                     if choices and isinstance(choices[0], dict):
                         reasoning.chat_message(choices[0].get("delta"))
                     delta_text = extract_content_delta(event)
@@ -476,6 +479,7 @@ class OpenAICompatibleClient(BaseHTTPClient):
                 reasoning_kinds=reasoning.kinds,
                 chunk_timings_ms=chunk_timings,
                 chunk_count=len(chunk_timings),
+                reasoning_chunk_count=reasoning_chunks,
                 headers=headers,
                 model_returned=model_returned,
             )

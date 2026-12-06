@@ -1,0 +1,6 @@
+{
+ "strings": {
+  "{chunk_count} content chunks (+{reasoning_chunk_count} reasoning) over {duration_ms} ms; first reasoning token at {first_reasoning_ms} ms, first content token at {ttft_ms} ms.": "{chunk_count} Inhalts-Chunks (+{reasoning_chunk_count} Reasoning) in {duration_ms} ms; erstes Reasoning-Token nach {first_reasoning_ms} ms, erstes Inhalts-Token nach {ttft_ms} ms.",
+  "{chunk_count} content chunks (+{reasoning_chunk_count} reasoning) over {duration_ms} ms; first reasoning token at {first_reasoning_ms} ms.": "{chunk_count} Inhalts-Chunks (+{reasoning_chunk_count} Reasoning) in {duration_ms} ms; erstes Reasoning-Token nach {first_reasoning_ms} ms."
+ }
+}

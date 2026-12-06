@@ -128,6 +128,27 @@ def _signal_deduction(signals: list[str]) -> float:
     return _SIGNAL_DEDUCTIONS[i] if i < len(_SIGNAL_DEDUCTIONS) else 0.0
 
 
+def _healthy_summary(out: CompletionOutcome) -> str:
+    """The healthy summary; with streamed reasoning it names both kinds (#397).
+
+    The verdict times the first token of either kind (``_first_ms``), so a
+    content-only "first token" would report a late time that was not judged.
+    """
+    duration = f"{out.duration_ms or 0:.0f}"
+    if out.first_reasoning_ms is None:
+        return (
+            f"{out.chunk_count} chunks over {duration} ms"
+            + (f", first token at {out.ttft_ms:.0f} ms" if out.ttft_ms is not None else "")
+            + "."
+        )
+    return (
+        f"{out.chunk_count} content chunks (+{out.reasoning_chunk_count} reasoning) "
+        f"over {duration} ms; first reasoning token at {out.first_reasoning_ms:.0f} ms"
+        + (f", first content token at {out.ttft_ms:.0f} ms" if out.ttft_ms is not None else "")
+        + "."
+    )
+
+
 def _first_ms(out: CompletionOutcome) -> float | None:
     """Time to the first streamed token of either kind (reasoning or content)."""
     return min((t for t in (out.ttft_ms, out.first_reasoning_ms) if t is not None), default=None)
@@ -436,15 +457,21 @@ class StreamingDetector(Detector):
                     "authentic",
                     calls=[out] + ([plain] if plain is not None else []),
                     title="Streaming looks authentic",
-                    summary=(
-                        f"{out.chunk_count} chunks over {out.duration_ms:.0f} ms"
-                        + (f", first token at {out.ttft_ms:.0f} ms" if out.ttft_ms is not None else "")
-                        + "."
-                    ),
+                    summary=_healthy_summary(out),
                     evidence={
                         "chunk_count": out.chunk_count,
                         "duration_ms": round(out.duration_ms, 1) if out.duration_ms else None,
                         "ttft_ms": round(out.ttft_ms, 1) if out.ttft_ms is not None else None,
+                        # Only when reasoning was streamed (#397): the localized
+                        # summary picks its reasoning template from these keys.
+                        **(
+                            {
+                                "reasoning_chunk_count": out.reasoning_chunk_count,
+                                "first_reasoning_ms": round(out.first_reasoning_ms, 1),
+                            }
+                            if out.first_reasoning_ms is not None
+                            else {}
+                        ),
                     },
                 )
             )
@@ -462,6 +489,7 @@ class StreamingDetector(Detector):
                 "first_reasoning_ms": (
                     round(out.first_reasoning_ms, 1) if out.first_reasoning_ms is not None else None
                 ),
+                "reasoning_chunk_count": out.reasoning_chunk_count,
                 "usage_present": out.usage is not None,
                 "buffered_signals": buffered_signals,
                 "reasoning": reasoning,
