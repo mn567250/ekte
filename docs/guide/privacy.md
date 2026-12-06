@@ -13,6 +13,14 @@
   master key that decrypts them is never written to the data directory (you
   keep it, see [Monitoring](monitoring.md)). Either way a copy of the directory
   reveals no API key. The directory is owner-only all the same.
+- **Redaction.** Everything ekte stores from a run (reports, history, evidence
+  files) goes through one scrubber first. It removes your API keys, other
+  secret-looking keys (`sk-…`, `AIza…`, `Bearer …`) and the sensitive headers,
+  and it shortens home-directory paths that name a user (`/Users/<name>/`,
+  `/home/<name>/`, `C:\Users\<name>\`, also JSON-escaped) to `~/`, so an
+  upstream error with a traceback from a local server does not reveal your user
+  name. This applies to error messages, raw error bodies and the evidence
+  file's request and response bodies and errors alike.
 - **Data directory.** `~/.ekte` (or `EKTE_DATA_DIR`), created `0700` with `0600`
   files: `history.db` (audit history), `watches.db` (monitors; their keys only
   if you chose to store them, encrypted) and `kb.db` (your knowledge-base entries). Delete the directory to

@@ -317,6 +317,19 @@ ekte has three eras:
 
 ### Fixed
 
+- **Home-directory paths no longer leak into reports and evidence files**
+  ([#395](https://github.com/mn567250/ekte/issues/395)). A local server's
+  traceback in an error was stored verbatim, including the operator's user
+  name. The shared scrubber that already removes API keys (`redact_text`) now
+  also shortens `/Users/<name>/`, `/home/<name>/` and `C:\Users\<name>\`
+  (any drive, `/` or JSON-escaped backslashes) to `~/`. It therefore applies
+  wherever keys are scrubbed: error messages and their summaries and evidence
+  (`error_message`, `relay_error`, the reasoning-support `error`), raw error
+  bodies, and the evidence file's request/response bodies and `error` fields.
+  URL paths such as `host/home/x` are left alone. Replay and re-score keep
+  working: recorded request bodies and live ones are redacted the same way
+  before they are matched. Documented in the privacy guide.
+
 - **The performance probe measures reasoning models that spend the budget on
   thinking** ([#394](https://github.com/mn567250/ekte/issues/394)). With a
   128-token budget a reasoning model can stream nothing but reasoning, which

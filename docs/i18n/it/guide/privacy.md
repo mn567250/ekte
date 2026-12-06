@@ -14,6 +14,15 @@
   dati (la conservi tu, vedi [Monitoraggio](monitoring.md)), quindi una copia della
   directory non rivela alcuna chiave API. La directory resta comunque
   accessibile solo al tuo utente.
+- **Oscuramento.** Tutto ciò che ekte conserva di un'esecuzione (report,
+  cronologia, file di evidenze) passa prima per uno stesso filtro. Rimuove le
+  tue chiavi API, le altre stringhe simili a chiavi (`sk-…`, `AIza…`,
+  `Bearer …`) e le intestazioni sensibili, e abbrevia in `~/` i percorsi della
+  directory home che nominano un utente (`/Users/<nome>/`, `/home/<nome>/`,
+  `C:\Users\<nome>\`, anche con escape JSON), così un errore a monte con il
+  traceback di un server locale non rivela il tuo nome utente. Vale allo stesso
+  modo per i messaggi di errore, i corpi di errore grezzi e, nel file di
+  evidenze, i corpi di richieste e risposte e gli errori.
 - **Directory dei dati.** `~/.ekte` (o `EKTE_DATA_DIR`), creata con `0700` e
   file con `0600`: `history.db` (cronologia delle verifiche), `watches.db`
   (monitor, chiavi cifrate comprese) e `kb.db` (le tue voci della base di

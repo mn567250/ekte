@@ -14,6 +14,16 @@
   données (vous la conservez, voir [Surveillance](monitoring.md)), si bien qu'une
   copie du répertoire ne révèle aucune clé API. Le répertoire reste accessible à
   vous seul.
+- **Masquage.** Tout ce qu'ekte conserve d'une exécution (rapports, historique,
+  fichiers de preuves) passe d'abord par un même filtre. Il retire vos clés
+  d'API, les autres chaînes qui ressemblent à des clés (`sk-…`, `AIza…`,
+  `Bearer …`) et les en-têtes sensibles, et il abrège en `~/` les chemins de
+  répertoire personnel qui nomment un utilisateur (`/Users/<nom>/`,
+  `/home/<nom>/`, `C:\Users\<nom>\`, y compris échappés en JSON) : une erreur
+  amont contenant la trace d'un serveur local ne révèle pas votre nom
+  d'utilisateur. Cela vaut pour les messages d'erreur, les corps d'erreur bruts
+  et, dans le fichier de preuves, les corps des requêtes et réponses et les
+  erreurs.
 - **Répertoire de données.** `~/.ekte` (ou `EKTE_DATA_DIR`), créé en `0700` avec
   des fichiers en `0600` : `history.db` (historique des audits), `watches.db`
   (surveillances, clés chiffrées comprises) et `kb.db` (vos entrées de la base

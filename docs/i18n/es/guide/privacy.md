@@ -14,6 +14,16 @@
   guardas tú, consulta [Monitorización](monitoring.md)), así que una copia del
   directorio no revela ninguna clave API. Aun así, solo tú tienes acceso al
   directorio.
+- **Ocultación.** Todo lo que ekte guarda de una ejecución (informes,
+  historial, archivos de evidencias) pasa antes por un mismo filtro. Elimina sus
+  claves de API, otras cadenas con aspecto de clave (`sk-…`, `AIza…`,
+  `Bearer …`) y las cabeceras sensibles, y acorta a `~/` las rutas del
+  directorio personal que nombran a un usuario (`/Users/<nombre>/`,
+  `/home/<nombre>/`, `C:\Users\<nombre>\`, también escapadas en JSON), de modo
+  que un error de origen con la traza de un servidor local no revela su nombre
+  de usuario. Se aplica por igual a los mensajes de error, a los cuerpos de
+  error sin procesar y, en el archivo de evidencias, a los cuerpos de
+  peticiones y respuestas y a los errores.
 - **Directorio de datos.** `~/.ekte` (o `EKTE_DATA_DIR`), creado con `0700` y
   archivos con `0600`: `history.db` (historial de auditorías), `watches.db`
   (monitores, con sus claves cifradas) y `kb.db` (tus entradas de la base de

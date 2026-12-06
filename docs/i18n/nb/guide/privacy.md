@@ -14,6 +14,14 @@
   hovednøkkelen som dekrypterer dem, skrives aldri til datamappen (du tar vare
   på den, se [Overvåking](monitoring.md)). Uansett avslører en kopi av mappen ingen
   API-nøkkel. Mappen er likevel bare tilgjengelig for eieren.
+- **Sladding.** Alt ekte lagrer fra en kjøring (rapporter, historikk,
+  bevisfiler) går først gjennom det samme filteret. Det fjerner API-nøklene
+  dine, andre nøkkellignende strenger (`sk-…`, `AIza…`, `Bearer …`) og de
+  sensitive headerne, og det forkorter stier i hjemmekatalogen som navngir en
+  bruker (`/Users/<navn>/`, `/home/<navn>/`, `C:\Users\<navn>\`, også
+  JSON-escapet) til `~/`, slik at en oppstrømsfeil med en traceback fra en lokal
+  server ikke avslører brukernavnet ditt. Det gjelder like mye feilmeldinger,
+  rå feilkropper og, i bevisfilen, forespørsels- og svarkropper og feil.
 - **Datamappe.** `~/.ekte` (eller `EKTE_DATA_DIR`), opprettet med `0700` og filer
   med `0600`: `history.db` (revisjonshistorikk), `watches.db` (overvåkinger;
   nøklene deres bare hvis du valgte å lagre dem, kryptert) og `kb.db` (dine

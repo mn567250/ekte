@@ -103,3 +103,17 @@ The cookbook preset table (https://tinker-docs.thinkingmachines.ai/cookbook/inkl
 ### Orchestrator notes after #394
 - Accepted: any streamed reasoning switches TTFT/decode to the either-kind basis (consistent with the streaming detector).
 - Accepted: `performance.reference` stays content-only (different basis than KB/baseline references); not extended.
+
+### #395 home-directory paths redacted from stored text (branch `claude/umbrella-401-395-redact-paths`)
+**What changed (design: extend the existing key scrubber, no parallel mechanism).**
+- `ekte/utils/redact.py`: new `redact_paths(text)` (two regexes) called at the end of `redact_text`. `/Users/<x>`, `/home/<x>` and `<drive>:\Users\<x>` (case-insensitive `users`, separator `/` or one-or-more backslashes, so JSON-escaped `C:\\Users\\x\\` in raw bodies is caught; the same separator must follow the name) become `~/` (or `~` with no trailing separator). Not matched after a word char, `.` or `-`, so URL paths (`host/home/x`) stay. Idempotent.
+- Because every stored upstream string already went through `redact_text` (clients' `error_message`, `redact_json` for `raw_error`, content, evidence `_body`/`error`/url/headers, `reasoning_support` evidence `error`), this covers `error_message`, `relay_error` (capability, built from `error_message`), finding summaries/evidence built from errors, and the evidence log. `perf/recorder._error_text` joins already-redacted values.
+- **Decision: raw evidence bodies ARE redacted too** (request and response), same as keys there; no option. Replay stays consistent: `replay.take` runs `redact_text` over the live request body before matching the (redacted) recorded body, so both sides change alike. Only a probe prompt that itself contained a home path would stop matching an evidence file recorded before this change; no probe does (grepped `ekte/` for `/home/`, `/Users/`). `sha256`/`bytes` of a body still describe the raw bytes (as for keys). Model answers are also scrubbed (content passes `redact_text`); no detector checks for home paths in answers.
+- Tests: `tests/test_redaction.py` (3 shapes, JSON-escaped, bare `/home/x`, URL untouched, idempotent, client error body + `raw_error`), `tests/test_evidence.py::test_home_paths_reach_neither_the_report_nor_the_file` (smoke audit, 500 bodies with all shapes + a `ConnectError` naming a path: report JSON and evidence file contain no user name). All 4 fail on the old code.
+- Docs: new "Redaction" bullet in `docs/guide/privacy.md` + 7 translations. CHANGELOG `[Unreleased]` → `### Fixed`.
+
+**Gotchas / lessons.**
+- `/var/home/<x>` (Fedora Atomic) and `/root` are not redacted (lookbehind / not a user name). Extend `_HOME_PATTERNS` if needed.
+- The privacy guide's evidence bullet still says prompts and answers are "kept as they were"; they are kept apart from key/path redaction.
+
+**Next: #396** (protocol.stop: detect a stop sequence that cut the reasoning). Look at `ekte/detectors/protocol.py` stop check, how reasoning deltas/`reasoning_content` are collected in the clients, and whether the stop string appears in reasoning but not in content.
