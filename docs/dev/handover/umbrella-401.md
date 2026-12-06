@@ -79,3 +79,6 @@ The cookbook preset table (https://tinker-docs.thinkingmachines.ai/cookbook/inkl
 - To test a local target in the detector, `ctx.target = ctx.target.model_copy(update={"base_url": "http://127.0.0.1:1234/v1"})`; the mock transport ignores the host.
 
 **Next: #394** (the performance probe's 128-token budget leaves reasoning models unmeasured): reasoning models spend the whole budget on thinking, so no visible tokens are measured. Look at the perf probe's `max_tokens`, how `output_limit` (`reasoning_probe.py`, #369) picks the field per vendor, and whether `reasoning_tokens` from usage can be counted toward throughput.
+
+### Orchestrator notes after #393
+- Decision: `rejected_by_runtime` triggers on local/private hosts only. An error that lists supported values is evidence, never a trigger (remote relays list values too, so it would hide a swapped model).
