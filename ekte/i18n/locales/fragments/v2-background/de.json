@@ -11,8 +11,8 @@
   "Queued: another audit is using {h}": "In der Warteschlange: ein anderes Audit nutzt {h}",
   "Queued: waiting for a free audit slot": "In der Warteschlange: wartet auf einen freien Audit-Platz",
   "Watch live": "Live ansehen",
-  "Open monitor": "Monitor öffnen",
-  "Monitor": "Monitor",
+  "Open monitor": "Überwachung öffnen",
+  "Monitor": "Überwachung",
   "Queued: waiting for another audit of this relay to finish": "In der Warteschlange: wartet, bis ein anderes Audit dieses Relays fertig ist"
  }
 }

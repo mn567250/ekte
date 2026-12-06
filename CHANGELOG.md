@@ -374,9 +374,12 @@ one table component for every table (#320). No on-disk format changes.
   Accessibility page, each step's "Show N tests" button now names its step for
   screen readers ("Show 4 tests: 9.1.1.1 Non-text Content"; the visible label
   is unchanged), so the buttons of different steps are told apart (9.2.4.6).
-  German, French and Norwegian call a monitor what the rest of the Monitors
-  page calls it ("Überwachung", "surveillance", "overvåking") in the run
-  window's hint, and German and French in Analytics' forecast hint.
+  German and French now call a monitor "Überwachung" and "surveillance"
+  everywhere, as their navigation and Monitors page already did; "Monitor" and
+  "moniteur" were left in the Jobs page's badge and **Open monitor** button, the
+  monitor-filter links and counts, the run-window and forecast hints, the
+  knowledge-base pin note and the user guide. Norwegian's run-window hint
+  says "overvåking" like the rest of its page.
 
 - **`capability.max_output` no longer warns when the model chooses to stop**
   ([#399](https://github.com/mn567250/ekte/issues/399)). A model that counted

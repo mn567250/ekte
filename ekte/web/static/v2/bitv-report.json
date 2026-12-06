@@ -5,10 +5,10 @@
   "en": "EN 301 549 V3.2.1, chapter 9",
   "wcag": "WCAG 2.1 level A + AA"
  },
- "generated_at": "2026-12-06T14:04:50+00:00",
- "tests_run_at": "2026-12-06T13:58:42+00:00",
+ "generated_at": "2026-12-06T15:04:04+00:00",
+ "tests_run_at": "2026-12-06T14:47:44+00:00",
  "ekte_version": "0.37.0",
- "commit": "d825057230d4",
+ "commit": "b1a78e012e63",
  "axe_version": "4.13.0",
  "tested": {
   "languages": [
@@ -1559,7 +1559,7 @@
  ],
  "review": {
   "model": "claude-opus-5-5",
-  "generated_at": "2026-12-06T14:04:50+00:00",
+  "generated_at": "2026-12-06T14:57:35+00:00",
   "note": "LLM review of the texts. The conformance report (python -m tests.a11y.conformance) counts it as the manual part of the steps it covers and names the model.",
   "method": "llm",
   "counted": true,
@@ -1571,9 +1571,9 @@
  "manual_review": {
   "method": "human",
   "generated_from": {
-   "commit": "d825057230d4",
+   "commit": "b1a78e012e63",
    "ekte_version": "0.37.0",
-   "tests_run_at": "2026-12-06T13:58:42+00:00"
+   "tests_run_at": "2026-12-06T14:47:44+00:00"
   },
   "checks": {
    "total": 94,

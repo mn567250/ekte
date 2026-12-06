@@ -178,7 +178,7 @@ sie am Ende der Prognose liegen dürfte. Nach einer Markierung (ekte-Version,
 Wissensdatenbank-Profil) und nach einem Sprung in den Daten (etwa ein Wechsel
 von Backend oder Modell) beginnt die Anpassung neu, weil frühere Werte nicht
 vergleichbar sind. Keine Prognose gibt es für eine Reihe mit weniger als 6
-Abschnitten mit 3 oder mehr Läufen seitdem (mehr Läufe — ein Monitor — oder
+Abschnitten mit 3 oder mehr Läufen seitdem (mehr Läufe — eine Überwachung — oder
 eine andere Abschnittsgröße helfen) und für zusammengefasste Raten wie die
 Erfolgsrate, die kein p25–p75-Band haben. Die Datentabelle führt die
 Prognose-Abschnitte als eigene Zeilen, markiert „Prognose (Schätzung)“. Eine
@@ -213,12 +213,12 @@ etwas geändert hat (ein verborgener Tab fragt gar nicht). **Analyse**
 aktualisiert sich dann still an Ort und Stelle; der **Verlauf** behält seine
 Liste und zeigt „1 neuer Lauf“ (oder „N neue Läufe“) mit **Anzeigen** oder
 „Verlauf geändert“ mit **Aktualisieren**; **Überwachung** zeigt den
-Fortschritt eines laufenden Monitors live. Die Seiten verlinken einander mit
+Fortschritt einer laufenden Überwachung live. Die Seiten verlinken einander mit
 vorausgefüllten Filtern: **In Analyse öffnen** bei jeder Gruppe im Verlauf und
-bei jedem Monitor, **Im Verlauf öffnen** und **Aus Lauf #n** bei einem Monitor
+bei jeder Überwachung, **Im Verlauf öffnen** und **Aus Lauf #n** bei einer Überwachung
 (beide öffnen genau diesen Lauf, auch wenn er älter ist als der Zeitraum, den
-der Verlauf zeigt), **Monitore für dieses Relay und Modell** bei einer Gruppe
-im Verlauf und **Monitore für diese Filter** im Filterbereich der Analyse.
+der Verlauf zeigt), **Überwachungen für dieses Relay und Modell** bei einer Gruppe
+im Verlauf und **Überwachungen für diese Filter** im Filterbereich der Analyse.
 
 **Erfolgs-, Fehler-, 429- und Störungsquote.** Jede Anfrage, die ekte während eines Laufs an das Relay schickt, hat genau ein Ergebnis: Erfolg, Relay-Fehler (Zeitüberschreitung beim Warten auf das Relay, eine 5xx- oder 4xx-Antwort oder eine andere fehlerhafte Antwort), Ratenbegrenzung (HTTP 429) oder ein Fehler, der das Relay nie erreicht hat (das Netz zwischen Ihnen und dem Relay oder ekte selbst). Wiederholte Versuche zählen einmal. Bewertet wird das Relay nur nach den Anfragen, die es erreicht haben: **Erfolgsquote**, **Fehlerquote** und **429-Quote** sind Erfolge, Relay-Fehler bzw. Ratenbegrenzungen geteilt durch diese Anfragen und ergeben zusammen immer 100 %. Der **Störungsanteil** ist der Anteil aller Anfragen, die vor dem Relay scheiterten: Er sagt, wie weit man dem Lauf selbst trauen kann, nicht wie gut das Relay ist; ist er hoch, wiederholen Sie die Prüfung. Über mehrere Läufe werden die Quoten zusammengezählt (alle Anfragen gemeinsam), sodass ein schlechter Lauf unter vielen guten sichtbar bleibt (neun Läufe mit 0 % und einer mit 40 % ergeben etwa 4 %, nicht 0 %); Bewertungen, Latenzen, Geschwindigkeiten und Abrechnungsverhältnisse sind der Median der Läufe. Verlauf, Analysen und Bericht zeigen für dieselben Läufe dieselben Zahlen, und ein einzelner Lauf zeigt genau die Werte seines Berichts. Die Zuverlässigkeitsprüfung im Bericht hat eine eigene Quote („Erfolgsquote der Zuverlässigkeitsprüfung“), die nur in die Bewertung eingeht.
 
