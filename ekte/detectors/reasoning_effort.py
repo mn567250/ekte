@@ -172,19 +172,47 @@ def level_stats(level: str, samples: list[CompletionOutcome]) -> dict[str, Any]:
             rs.append(amount)
             ts.append(o.duration_ms)
             reported = reported and source == "reported"
-    return {"level": level, "samples": rows, "median_reasoning": median(rs),
+    return {"level": level, "samples": rows, "answered": sum(1 for o in samples if o.ok),
+            "median_reasoning": median(rs),
             "median_latency_ms": _round(median(ts)),
             "latency_spread_ms": _round(max(ts) - min(ts)) if ts else None,
             "reported": reported and bool(rs)}
 
 
+def answering(levels: list[str], stats: dict[str, dict[str, Any]]) -> list[str]:
+    """The ladder's levels with at least one 2xx sample, in ladder order: the
+    effect and billing contrasts are judged over these, so a refused top level
+    (a local runtime without the ``max`` alias, #392) falls back to the
+    highest level that answered."""
+    return [lv for lv in levels if stats[lv]["answered"]]
+
+
+def failed_levels(levels: list[str], samples: dict[str, list[CompletionOutcome]]
+                  ) -> list[dict[str, Any]]:
+    """Evidence for every ladder level without a 2xx sample: its status codes
+    and the first sample's (redacted) error."""
+    out: list[dict[str, Any]] = []
+    for lv in levels:
+        if any(o.ok for o in samples[lv]) or not samples[lv]:
+            continue
+        first = samples[lv][0]
+        out.append({"level": lv, "status_codes": [o.status_code for o in samples[lv]],
+                    "error_type": first.error_type, "error": first.error_message})
+    return out
+
+
 def _judge(levels: list[str], stats: dict[str, dict[str, Any]], full: bool,
            baseline: str | None = None) -> tuple[str, dict[str, Any]]:
-    low, top = stats[levels[0]], stats[levels[-1]]
+    """Judge the effect over the levels of ``levels`` that answered (#392);
+    whether the order is ranked depends on the whole ladder (#371)."""
     # The level order needs a third level to mean anything: a two-level ladder
     # on full is judged as on deep (#371).
     ranked = full and len(levels) >= EFFECT_MIN_RHO_POINTS
-    points = [m for lv in levels if (m := stats[lv]["median_reasoning"]) is not None]
+    live = answering(levels, stats)
+    if len(live) < 2:
+        return "not_assessed", {"ratio": None, "rho": None, "reason": "too_few_levels"}
+    low, top = stats[live[0]], stats[live[-1]]
+    points = [m for lv in live if (m := stats[lv]["median_reasoning"]) is not None]
     rho = spearman(points) if ranked and len(points) >= EFFECT_MIN_RHO_POINTS else None
     r_low, r_top = low["median_reasoning"], top["median_reasoning"]
     ratio = r_top / r_low if r_low and r_top is not None else None
@@ -199,7 +227,12 @@ def _judge(levels: list[str], stats: dict[str, dict[str, Any]], full: bool,
 
 
 def _deltas(levels: list[str], stats: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    low, top = stats[levels[0]], stats[levels[-1]]
+    """ΔR and ΔT between the highest and the lowest level that answered."""
+    live = answering(levels, stats)
+    if len(live) < 2:
+        return {"delta_reasoning": None, "delta_latency_ms": None, "implied_rate": None,
+                "reported": False}
+    low, top = stats[live[0]], stats[live[-1]]
     if None in (low["median_reasoning"], top["median_reasoning"],
                 low["median_latency_ms"], top["median_latency_ms"]):
         return {"delta_reasoning": None, "delta_latency_ms": None, "implied_rate": None,
@@ -308,17 +341,28 @@ class ReasoningEffortDetector(Detector):
             base = await sweep(ctx.baseline_client, detect_api(ctx.baseline) == "openai")
             if any(o.ok for lv in levels for o in base[lv]):
                 base_stats = {lv: level_stats(lv, base[lv]) for lv in levels}
+                base_live = answering(levels, base_stats)
                 base_key, base_metrics = _judge(levels, base_stats, full)
                 base_deltas = _deltas(levels, base_stats)
                 if (base_deltas["reported"]
                         and (base_deltas["delta_reasoning"] or 0) >= BILLING_MIN_DELTA):
                     base_rate = base_deltas["implied_rate"]
                 base_ev = {"effect": base_key, **base_metrics, **base_deltas,
+                           "lowest": base_live[0] if base_live else None,
+                           "top": base_live[-1] if base_live else None,
+                           "failed_levels": failed_levels(levels, base),
                            "per_level": [base_stats[lv] for lv in levels]}
             result.baseline_compared = base_ev is not None
 
         effect, metrics = _judge(levels, stats, full, base_key)
         deltas = _deltas(levels, stats)
+        # The contrast is the highest and the lowest level that answered: a
+        # refused level stays in the evidence, not in the verdict (#392).
+        live = answering(levels, stats)
+        if len(live) >= 2:
+            lowest, top = live[0], live[-1]
+        common.update({"lowest": lowest, "top": top,
+                       "failed_levels": failed_levels(levels, target)})
         perf = model.performance
         ceiling, source = billing_ceiling(perf.decode_tps if perf else None, base_rate)
         low_s, top_s = stats[lowest], stats[top]
@@ -329,7 +373,11 @@ class ReasoningEffortDetector(Detector):
             reported=deltas["reported"], ceiling=ceiling, spread_ms=spread,
         )
         per_level = [stats[lv] for lv in levels]
-        failed = next((o for o in all_calls if not o.ok), None)
+        # Failure advice only when a failure decided the verdict: a refused
+        # level outside the compared pair is evidence, not the cause (#392).
+        relevant = all_calls if len(live) < 2 or metrics.get("reason") == "too_few_levels" \
+            else target[lowest] + target[top]
+        failed = next((o for o in relevant if not o.ok), None)
         effect_ev: dict[str, Any] = {**common, "outcome": effect, **metrics,
                                      "per_level": per_level}
         if base_ev is not None:
