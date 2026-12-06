@@ -317,6 +317,15 @@ ekte has three eras:
 
 ### Fixed
 
+- **`protocol.stop` reports a stop sequence that cut the reasoning**
+  ([#396](https://github.com/mn567250/ekte/issues/396)). A local runtime that
+  applies `stop` to the model's reasoning ended the response at the stop word
+  the model quoted while planning, with no answer and `finish_reason: stop`;
+  the check called that inconclusive ("no content"). It is now its own outcome,
+  `stopped_in_reasoning` (warning, low, 70 pts), with the last 160 characters
+  of the reasoning as evidence (home-directory user names removed) and a
+  recommendation. The probe is not repeated.
+
 - **Home-directory paths no longer leak into reports and evidence files**
   ([#395](https://github.com/mn567250/ekte/issues/395)). A local server's
   traceback in an error was stored verbatim, including the operator's user

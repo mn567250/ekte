@@ -1,0 +1,7 @@
+{
+ "strings": {
+  "The stop sequence ended the reasoning, so no answer was returned.": "停止序列截断了推理，因此没有返回任何回答。",
+  "Stop sequence cut the reasoning": "停止序列截断了推理",
+  "The runtime applies stop sequences to the model's reasoning as well as to its answer, so a stop word the model thinks about ends the response before any answer. Ask the runtime to apply stop sequences to the answer only, or avoid stop sequences with reasoning models on this endpoint.": "运行时不仅对回答、也对模型的推理应用停止序列，因此模型在思考中提到的停止词会在回答开始前结束响应。请让运行时只对回答应用停止序列，或在此端点上对推理模型避免使用停止序列。"
+ }
+}

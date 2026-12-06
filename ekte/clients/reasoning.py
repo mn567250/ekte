@@ -127,3 +127,39 @@ class ReasoningTally:
                 if isinstance(part, dict):
                     self.add("reasoning_text", part.get("text"))
         return self
+
+
+def reasoning_text(body: Any) -> str:
+    """The reasoning text of a whole (non-stream) response body, captured with
+    ``RequestSpec.capture_raw``: a Chat ``choices[0].message``'s
+    ``reasoning_content`` (else ``reasoning``), Anthropic ``thinking`` blocks or
+    Responses ``reasoning`` items, joined; "" when the body carries none. Only
+    for detectors that quote reasoning as evidence; the clients never keep it."""
+    if not isinstance(body, dict):
+        return ""
+    parts: list[str] = []
+    choices = body.get("choices")
+    if isinstance(choices, list) and choices and isinstance(choices[0], dict):
+        message = choices[0].get("message")
+        if isinstance(message, dict):
+            for key in ("reasoning_content", "reasoning"):
+                text = message.get(key)
+                if isinstance(text, str) and text:
+                    parts.append(text)
+                    break
+    content = body.get("content")
+    if isinstance(content, list):
+        for block in content:
+            if isinstance(block, dict) and block.get("type") == "thinking":
+                text = block.get("thinking")
+                if isinstance(text, str) and text:
+                    parts.append(text)
+    output = body.get("output")
+    if isinstance(output, list):
+        for item in output:
+            if not isinstance(item, dict) or item.get("type") != "reasoning":
+                continue
+            for part in [*(item.get("summary") or []), *(item.get("content") or [])]:
+                if isinstance(part, dict) and isinstance(part.get("text"), str):
+                    parts.append(part["text"])
+    return "\n".join(parts)

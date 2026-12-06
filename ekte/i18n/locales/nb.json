@@ -530,6 +530,10 @@
    "Stoppsekvens-kontrollen er ikke aktuell",
    "Responses API har ingen stop-parameter; stoppsekvensen ble ikke kontrollert og telles ikke."
   ],
+  "protocol.stop_in_reasoning": [
+   "Stoppsekvensen kuttet resonneringen",
+   "Tomt svar med finish_reason={finish_reason} etter {reasoning_chars} tegn resonnering: stoppsekvensen ble brukt på resonneringen."
+  ],
   "protocol.shape": [
    "Samsvar i svarstrukturen",
    "finish_reason={finish_reason}; usage komplett: {has_usage}."

@@ -347,6 +347,8 @@ La Responses API no tiene parámetro `stop`, así que contra un objetivo con
 Responses API la prueba de parada no se envía y la comprobación se anota como no
 aplicable (no computa) en lugar de culpar al relay.
 
+Cuando la respuesta está vacía, `finish_reason` es `stop` y la respuesta traía razonamiento, el entorno de ejecución aplicó la secuencia de parada al razonamiento: el modelo citó la palabra de parada al planificar y la respuesta terminó ahí. Se informa como un resultado propio (advertencia, baja) con los últimos 160 caracteres del razonamiento como evidencia (sin nombres de usuario de directorios personales), no como una comprobación no concluyente. La sonda no se repite: cualquier prompt que haga imprimir la palabra de parada también hace que un modelo de razonamiento piense en ella.
+
 | Comprobación | Resultado | Estado | Efecto |
 |---|---|---|---|
 | `protocol.multi_turn` | Se recordó el color de un turno anterior. | Correcto | 100 pts |
@@ -355,6 +357,7 @@ aplicable (no computa) en lugar de culpar al relay.
 | `protocol.stop` | La salida se detuvo en la secuencia de parada. | Correcto | 100 pts |
 |  | No se pudo confirmar el manejo de la parada a partir del texto. | Advertencia · Baja | 70 pts |
 |  | Se devolvió texto posterior a la secuencia de parada. | Advertencia · Baja | 60 pts |
+|  | La secuencia de parada terminó el razonamiento, así que no se devolvió ninguna respuesta. | Advertencia · Baja | 70 pts |
 |  | No hubo una respuesta útil para evaluar. | No concluyente · Baja | No computa |
 |  | La Responses API no tiene parámetro stop; no se comprueba ni se cuenta. | Info | No computa |
 | `protocol.error_schema` | Rechazada con un 4xx y un cuerpo de error al estilo OpenAI. | Correcto | 100 pts |

@@ -353,6 +353,8 @@ La Responses API n'a pas de paramètre `stop` : face à une cible Responses API,
 la sonde d'arrêt n'est donc pas envoyée et la vérification est notée non
 applicable (non comptée) au lieu d'incriminer le relais.
 
+Quand la réponse est vide, que `finish_reason` vaut `stop` et que la réponse contenait du raisonnement, l'environnement d'exécution a appliqué la séquence d'arrêt au raisonnement : le modèle a cité le mot d'arrêt en planifiant et la réponse s'est arrêtée là. C'est signalé comme un résultat à part (avertissement, faible), avec les 160 derniers caractères du raisonnement comme preuve (noms d'utilisateur des répertoires personnels retirés), et non comme une vérification non concluante. La sonde n'est pas répétée : tout prompt qui fait écrire le mot d'arrêt au modèle fait aussi qu'un modèle de raisonnement y pense.
+
 | Contrôle | Résultat | Statut | Effet |
 |---|---|---|---|
 | `protocol.multi_turn` | La couleur d'un tour précédent a été retrouvée. | Réussi | 100 pts |
@@ -361,6 +363,7 @@ applicable (non comptée) au lieu d'incriminer le relais.
 | `protocol.stop` | La sortie s'est arrêtée à la séquence d'arrêt. | Réussi | 100 pts |
 |  | La gestion de l'arrêt n'a pas pu être confirmée d'après le texte. | Avertissement · Faible | 70 pts |
 |  | Du texte après la séquence d'arrêt a été renvoyé. | Avertissement · Faible | 60 pts |
+|  | La séquence d'arrêt a interrompu le raisonnement, donc aucune réponse n'a été renvoyée. | Avertissement · Faible | 70 pts |
 |  | Aucune réponse exploitable pour juger. | Non concluant · Faible | Non compté |
 |  | La Responses API n'a pas de paramètre stop ; non vérifié, non compté. | Info | Non compté |
 | `protocol.error_schema` | Rejetée avec un 4xx et un corps d'erreur de style OpenAI. | Réussi | 100 pts |

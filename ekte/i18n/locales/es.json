@@ -530,6 +530,10 @@
    "Comprobación de secuencia de parada no aplicable",
    "La Responses API no tiene parámetro stop; la secuencia de parada no se comprobó ni se cuenta."
   ],
+  "protocol.stop_in_reasoning": [
+   "La secuencia de parada cortó el razonamiento",
+   "Respuesta vacía con finish_reason={finish_reason} tras {reasoning_chars} caracteres de razonamiento: la secuencia de parada se aplicó al razonamiento."
+  ],
   "protocol.shape": [
    "Conformidad de la estructura de respuesta",
    "finish_reason={finish_reason}; ¿usage completo?: {has_usage}."

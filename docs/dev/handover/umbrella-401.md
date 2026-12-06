@@ -116,3 +116,19 @@ The cookbook preset table (https://tinker-docs.thinkingmachines.ai/cookbook/inkl
 - Orchestrator follow-up: `/var/home/<x>` (Fedora Atomic) is redacted too (optional `/var` prefix); `/root` stays (no user name). The privacy guide's evidence bullet (8 languages) now says prompts/answers are kept as they were except for removed API keys and home-directory user names.
 
 **Next: #396** (protocol.stop: detect a stop sequence that cut the reasoning). Look at `ekte/detectors/protocol.py` stop check, how reasoning deltas/`reasoning_content` are collected in the clients, and whether the stop string appears in reasoning but not in content.
+
+### #396 protocol.stop: a stop sequence that cut the reasoning (branch `claude/umbrella-401-396-stop-in-reasoning`)
+**What changed.**
+- `ekte/detectors/protocol.py`: new SCALE row `protocol.stop` / `stopped_in_reasoning` (Warning · Low, 70 pts, counted, same as `unconfirmed`). Trigger: `ok`, no content, no tool calls, `finish_reason == "stop"` and `reasoning_chars > 0`; checked before the `no_content` branch. Finding id `protocol.stop_in_reasoning`, title "Stop sequence cut the reasoning", literal recommendation (runtime applies stop to reasoning; ask it to apply stop to the answer only, or avoid stop with reasoning models there). Evidence: `finish_reason`, `reasoning_chars`, `reasoning_kinds`, `reasoning_tail` (last 160 chars, `redact_text` so #395's home-path scrub applies), `ends_before_stop` (tail's last 40 chars contain "alpha" and no "STOP"; informative only, not part of the trigger).
+- The stop probe now sends `capture_raw=True` (client-side only, nothing on the wire) to read the reasoning text from the redacted raw body. New `reasoning_text(body)` in `ekte/clients/reasoning.py` (Chat `reasoning_content`/`reasoning`, Anthropic `thinking` blocks, Responses reasoning items). `CompletionOutcome` is unchanged (it still keeps no reasoning text); a client without a raw body (stream) still gets the outcome with an empty tail.
+- **Decision: no retry.** Any prompt that makes the model print the stop word also makes a reasoning model think it, so a reworded retry would usually hit the same cut and costs one more call per run; the outcome is the runtime defect itself.
+- i18n: new fragment `ekte/i18n/locales/fragments/stop-reasoning/*.json` (label, title, recommendation; 8 languages) and a `findings` entry `protocol.stop_in_reasoning` (title + summary template with `{finish_reason}`/`{reasoning_chars}`) in the 7 non-English main locale files. Methodology: paragraph + SCALE row (+7 translations). CHANGELOG `[Unreleased]` → `### Fixed`.
+- Tests: `tests/test_protocol_stop_reasoning.py` (real OpenAI client over `httpx.MockTransport` on 127.0.0.1: the issue's reasoning tail, redaction + 160-char bound, no reasoning stays `no_content`, `finish_reason: length` not blamed, answer after reasoning still `truncated`, stub outcome without raw body, `reasoning_text` shapes). 4 fail on the old detector.
+- Full suite: 4085 passed, 16 skipped; ruff, mypy, `check_translations.py` clean.
+
+**Gotchas / lessons.**
+- Clients have no `aclose()`; use `async with make_client(target, transport=httpx.MockTransport(...))`.
+- The main locale JSONs hold per-finding-id `[title, summary template]` under `findings`; English has none. They round-trip exactly with `json.dumps(..., ensure_ascii=False, indent=1) + "\n"`.
+- Open point for the orchestrator: 70 pts makes a local runtime's protocol score drop for a runtime defect, not a relay one; making it Info/not counted on local hosts (like #393's `rejected_by_runtime`) was not done.
+
+**Next: #397** (the streaming detector's healthy summary shows content-only timing/chunks). Look at `ekte/detectors/streaming.py` summary/evidence and `_first_ms` (either-kind first token since #394), and the `i18n.js` ALT templates for `streaming.*`.

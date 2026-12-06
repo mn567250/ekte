@@ -530,6 +530,10 @@
    "Verifica della sequenza di stop non applicabile",
    "La Responses API non ha il parametro stop; la sequenza di stop non è stata verificata né conteggiata."
   ],
+  "protocol.stop_in_reasoning": [
+   "La sequenza di stop ha tagliato il ragionamento",
+   "Risposta vuota con finish_reason={finish_reason} dopo {reasoning_chars} caratteri di ragionamento: la sequenza di stop è stata applicata al ragionamento."
+  ],
   "protocol.shape": [
    "Conformità della struttura della risposta",
    "finish_reason={finish_reason}; usage completo: {has_usage}."
