@@ -1414,6 +1414,8 @@ plus de requêtes (`--performance-requests`). La suite standard n'envoie que 5
 requêtes de sonde par point d'accès ; la régularité se juge donc dans les
 suites deep, full et custom.
 
+**Modèles de raisonnement.** Un modèle de raisonnement peut dépenser tout le budget de sortie à réfléchir, si bien qu’aucun token visible n’arrive. Quand le relais diffuse le raisonnement (`reasoning_content`, blocs de thinking, événements de raisonnement de Responses), le TTFT est le délai jusqu’au premier token de l’un ou l’autre type et le débit de décodage compte les tokens de raisonnement (les tokens de sortie déclarés, qui les incluent) ; ces constats portent « (raisonnement inclus) » dans leur titre et `performance.reasoning` le dit. Les enregistrements de requêtes gardent un TTFT et un décodage du seul contenu, donc les exécutions enregistrées et leurs graphiques restent comparables. Quand le raisonnement est caché et qu’aucune requête n’a reçu de token visible, le TTFT et le décodage ne sont pas évalués et le constat nomme le budget à relever (`--performance-max-tokens`). ekte ne relève jamais le budget de lui-même : il fait partie de la mesure.
+
 | Contrôle | Résultat | Statut | Effet |
 |---|---|---|---|
 | `performance.summary` | Latence, TTFT et débit ont été mesurés. | Info | Non compté |
@@ -1428,11 +1430,13 @@ suites deep, full et custom.
 |  | Le délai du premier token varie nettement (ratio de queue au plus 2,5). | Avertissement · Faible | 65 pts |
 |  | Le délai du premier token est erratique (ratio de queue au-delà de 2,5). | Échec · Faible | 40 pts |
 |  | Trop peu d'échantillons pour juger de la régularité du délai du premier token. | Info | Non compté |
+|  | Non évalué : le budget de sortie est parti en raisonnement caché avant tout token visible. | Info | Non compté |
 | `performance.throughput_consistency` | Le débit est régulier (ratio de queue au plus 1,3). | Réussi | 100 pts |
 |  | Le débit est stable (ratio de queue au plus 1,75). | Réussi | 85 pts |
 |  | Le débit varie nettement (ratio de queue au plus 2,5). | Avertissement · Faible | 65 pts |
 |  | Le débit est erratique (ratio de queue au-delà de 2,5). | Échec · Faible | 40 pts |
 |  | Trop peu d'échantillons pour juger de la régularité du débit. | Info | Non compté |
+|  | Non évalué : le budget de sortie est parti en raisonnement caché avant tout token visible. | Info | Non compté |
 | `performance.errors` | Au plus 2 % des requêtes de la sonde ont échoué. | Réussi | 100 pts |
 |  | Jusqu'à 10 % des requêtes de la sonde ont échoué ou expiré. | Avertissement · Faible | 80 pts |
 |  | De nombreuses requêtes de la sonde ont échoué ou expiré. | Échec · Faible | 50 pts |
@@ -1445,6 +1449,8 @@ suites deep, full et custom.
 |  | Plus lent que la référence (p. ex. en local ou sur du matériel plus modeste) ; pas un échec. | Info | Non compté |
 |  | Bien plus rapide que la référence (compatible avec un modèle plus petit). | Avertissement · Faible | 60 pts |
 | `performance.reasoning` | Le modèle dépense des tokens de raisonnement cachés ; le TTFT inclut la réflexion. | Info | Non compté |
+|  | Le modèle diffuse son raisonnement ; le TTFT et le décodage comptent les tokens de raisonnement. | Info | Non compté |
+|  | Le budget de sortie est parti en raisonnement caché ; le TTFT et le décodage n’ont pas été mesurés. | Info | Non compté |
 | `performance.relay_overhead` | Latence comparée à la référence de confiance (à titre indicatif). | Info | Non compté |
 | `performance.skipped` | La sonde de performance était désactivée. | Info | Non compté |
 

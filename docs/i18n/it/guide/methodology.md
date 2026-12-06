@@ -1398,6 +1398,8 @@ inviare più richieste (`--performance-requests`). La suite standard invia solo
 5 richieste della sonda per endpoint, quindi la costanza si giudica nelle suite
 deep, full e custom.
 
+**Modelli di ragionamento.** Un modello di ragionamento può spendere l’intero budget di output nel pensare, così non arriva alcun token visibile. Se il relay trasmette il ragionamento (`reasoning_content`, blocchi di thinking, eventi di ragionamento di Responses), il TTFT è il tempo fino al primo token di qualsiasi tipo e la velocità di decodifica conta i token di ragionamento (i token di output dichiarati, che li includono); questi risultati hanno «(ragionamento incluso)» nel titolo e `performance.reasoning` lo dice. I record delle richieste conservano TTFT e decodifica del solo contenuto, quindi le esecuzioni salvate e i loro grafici restano confrontabili. Se il ragionamento è nascosto e nessuna richiesta ha ricevuto un token visibile, TTFT e decodifica non sono valutati e il risultato indica il budget da aumentare (`--performance-max-tokens`). ekte non aumenta mai il budget da solo: fa parte della misura.
+
 | Controllo | Esito | Stato | Effetto |
 |---|---|---|---|
 | `performance.summary` | Latenza, TTFT e throughput sono stati misurati. | Info | Non conteggiato |
@@ -1412,11 +1414,13 @@ deep, full e custom.
 |  | Il tempo al primo token varia sensibilmente (rapporto di coda al massimo 2,5). | Avviso · Bassa | 65 pt |
 |  | Il tempo al primo token è irregolare (rapporto di coda oltre 2,5). | Fallito · Bassa | 40 pt |
 |  | Troppi pochi campioni per giudicare la costanza del tempo al primo token. | Info | Non conteggiato |
+|  | Non valutato: il budget di output è andato in ragionamento nascosto prima di qualsiasi token visibile. | Info | Non conteggiato |
 | `performance.throughput_consistency` | Il throughput è costante (rapporto di coda al massimo 1,3). | Superato | 100 pt |
 |  | Il throughput è stabile (rapporto di coda al massimo 1,75). | Superato | 85 pt |
 |  | Il throughput varia sensibilmente (rapporto di coda al massimo 2,5). | Avviso · Bassa | 65 pt |
 |  | Il throughput è irregolare (rapporto di coda oltre 2,5). | Fallito · Bassa | 40 pt |
 |  | Troppi pochi campioni per giudicare la costanza del throughput. | Info | Non conteggiato |
+|  | Non valutato: il budget di output è andato in ragionamento nascosto prima di qualsiasi token visibile. | Info | Non conteggiato |
 | `performance.errors` | Al massimo il 2% delle richieste della sonda è fallito. | Superato | 100 pt |
 |  | Fino al 10% delle richieste della sonda è fallito o scaduto. | Avviso · Bassa | 80 pt |
 |  | Molte richieste della sonda sono fallite o scadute. | Fallito · Bassa | 50 pt |
@@ -1429,6 +1433,8 @@ deep, full e custom.
 |  | Più lento del riferimento (ad es. locale o hardware più piccolo); non è un fallimento. | Info | Non conteggiato |
 |  | Molto più veloce del riferimento (compatibile con un modello più piccolo). | Avviso · Bassa | 60 pt |
 | `performance.reasoning` | Il modello spende token di ragionamento nascosti; il TTFT include il ragionamento. | Info | Non conteggiato |
+|  | Il modello trasmette il suo ragionamento; TTFT e decodifica contano i token di ragionamento. | Info | Non conteggiato |
+|  | Il budget di output è andato in ragionamento nascosto; TTFT e decodifica non sono stati misurati. | Info | Non conteggiato |
 | `performance.relay_overhead` | Latenza confrontata con il riferimento affidabile (solo informativo). | Info | Non conteggiato |
 | `performance.skipped` | La sonda delle prestazioni era disattivata. | Info | Non conteggiato |
 

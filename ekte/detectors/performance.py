@@ -138,23 +138,21 @@ def estimated_calls(options: AuditOptions, *, has_baseline: bool) -> int:
 
 _consistency = consistency_outcomes
 
-# The consistency titles when TTFT and decode count reasoning tokens (#394).
+# The consistency metrics when TTFT and decode count reasoning tokens (#394);
+# their titles are in perf_probe.CONSISTENCY_TITLE.
 FIRST_TOKEN_ANY = "First token (reasoning included)"
 DECODE_ANY = "Decode throughput (reasoning included)"
-perf_probe.CONSISTENCY_TITLE.setdefault(
-    FIRST_TOKEN_ANY, "First token consistency (reasoning included)"
-)
-perf_probe.CONSISTENCY_TITLE.setdefault(
-    DECODE_ANY, "Decode throughput consistency (reasoning included)"
-)
-
-# TTFT and decode could not be measured: the output budget went to reasoning.
-REASONING_BUDGET_ADVICE = (
-    "The model spent the probe's output budget on reasoning before any visible token, and "
-    "the relay does not stream the reasoning: raise --performance-max-tokens (for example "
-    "to 1024) to leave room for the answer, or audit through an endpoint that streams the "
-    "reasoning."
-)
+# Titles of the TTFT / decode checks that could not be assessed.
+_NOT_ASSESSED_TITLES = {
+    "performance.ttft_consistency": "Time to first token consistency",
+    "performance.throughput_consistency": "Decode throughput consistency",
+}
+# performance.reasoning: what reasoning did to the timings.
+_REASONING_TITLES = {
+    "streamed_reasoning": "Reasoning streamed in the probe",
+    "budget_spent": "Output budget spent on reasoning",
+    "hidden_reasoning": "Reasoning tokens in the probe",
+}
 
 
 @dataclass
@@ -495,7 +493,7 @@ class PerformanceDetector(Detector):
         }
         requests = len([r for r in pool if not r.retried])
         if streamed:
-            key, title = "streamed_reasoning", "Reasoning streamed in the probe"
+            key = "streamed_reasoning"
             summary = (
                 f"The model streams its reasoning ({streamed} of {requests} probe requests): "
                 "TTFT is the time to the first token of either kind (reasoning or content) and "
@@ -503,22 +501,23 @@ class PerformanceDetector(Detector):
             )
             evidence.update(reasoning_streamed=streamed, requests=requests)
         elif spent:
-            key, title = "budget_spent", "Output budget spent on reasoning"
+            key = "budget_spent"
             summary = (
                 f"The model spent the {self._max_tokens}-token output budget on hidden reasoning: "
                 "no visible token arrived, so TTFT and decode were not measured." + default
             )
             evidence.update(max_tokens=self._max_tokens, requests=requests)
         else:
-            key, title = "hidden_reasoning", "Reasoning tokens in the probe"
+            key = "hidden_reasoning"
             summary = (
                 "The model spends hidden reasoning tokens: TTFT is the time to the first visible "
                 "token and includes thinking." + default
             )
         result.findings.append(
             SCALE.finding(
-                "performance.reasoning", key, title=title, summary=summary, evidence=evidence,
-                recommendation=REASONING_BUDGET_ADVICE if spent else None,
+                "performance.reasoning", key, title=_REASONING_TITLES[key], summary=summary,
+                evidence=evidence,
+                recommendation=advice.REASONING_BUDGET if spent else None,
             )
         )
 
@@ -580,13 +579,12 @@ class PerformanceDetector(Detector):
                             decode_any, True, advice.TOO_SHORT_FOR_DECODE))
         elif stream and hidden and all(r.ttft_ms is None for r in clean):
             # Not one visible token: the budget went to hidden reasoning.
-            for check, what in (("performance.ttft_consistency", "Time to first token"),
-                                ("performance.throughput_consistency", "Decode throughput")):
-                result.findings.append(self._not_assessed(check, what, pool))
+            for check in ("performance.ttft_consistency", "performance.throughput_consistency"):
+                result.findings.append(self._not_assessed(check, pool))
         elif stream:
             # A visible token on some requests only: the rest spent the budget on
             # hidden reasoning (when the usage says so), else the relay did not stream.
-            no_ttft_advice = REASONING_BUDGET_ADVICE if hidden else advice.NO_STREAM_DELTAS
+            no_ttft_advice = advice.REASONING_BUDGET if hidden else advice.NO_STREAM_DELTAS
             metrics.append(("performance.ttft_consistency", "Time to first token", "ms",
                             lambda r: r.ttft_ms, False, no_ttft_advice))
             # No TTFT means no decode speed either; with a TTFT, the answer was too short.
@@ -607,13 +605,13 @@ class PerformanceDetector(Detector):
                     basis="first_token_any_kind", reasoning_streamed=streamed
                 )
 
-    def _not_assessed(self, check: str, what: str, pool: Sequence[RequestRecord]) -> Finding:
+    def _not_assessed(self, check: str, pool: Sequence[RequestRecord]) -> Finding:
         """TTFT or decode not assessed: the budget went to hidden reasoning."""
         live = [r for r in pool if not r.retried]
         clean = [r for r in live if r.ok and not r.cached]
         return SCALE.finding(
             check, "not_assessed",
-            title=perf_probe.CONSISTENCY_TITLE[what],
+            title=_NOT_ASSESSED_TITLES[check],
             summary=f"Not assessed: {len(clean)} of {len(live)} probe requests spent the "
             f"{self._max_tokens}-token output budget on hidden reasoning before any visible "
             "token.",
@@ -621,7 +619,7 @@ class PerformanceDetector(Detector):
                 "samples": 0, "requests": len(live), "missing": len(clean),
                 "reason": "reasoning_budget", "max_tokens": self._max_tokens,
             },
-            recommendation=REASONING_BUDGET_ADVICE,
+            recommendation=advice.REASONING_BUDGET,
             calls=[r.seq for r in live],
         )
 

@@ -1,0 +1,17 @@
+{
+ "strings": {
+  "Not assessed: the output budget went to hidden reasoning before any visible token.": "未评估：输出预算在任何可见 token 之前就耗在了隐藏推理上。",
+  "The model streams its reasoning; TTFT and decode count reasoning tokens.": "模型以流式返回推理；首 token 时间和解码速度计入推理 token。",
+  "The output budget went to hidden reasoning; TTFT and decode were not measured.": "输出预算耗在了隐藏推理上；未测量首 token 时间和解码速度。",
+  "First token consistency (reasoning included)": "首 token 一致性（含推理）",
+  "Decode throughput consistency (reasoning included)": "解码吞吐一致性（含推理）",
+  "Reasoning streamed in the probe": "探测中流式返回了推理",
+  "Output budget spent on reasoning": "输出预算耗在了推理上",
+  "The model spent the probe's output budget on reasoning before any visible token, and the relay does not stream the reasoning: raise --performance-max-tokens (for example to 1024) to leave room for the answer, or audit through an endpoint that streams the reasoning.": "模型在任何可见 token 之前就把探测的输出预算用在了推理上，而中转不以流式返回推理：调大 --performance-max-tokens（例如 1024）为回答留出空间，或通过以流式返回推理的端点进行审计。",
+  "{successes}/{requests} probe requests succeeded; p50 latency {latency_p50_ms} ms, p50 first token (reasoning included) {first_token_p50_ms} ms, p50 decode (reasoning included) {decode_tps_any_p50} tok/s.": "{successes}/{requests} 个探测请求成功；延迟 p50 {latency_p50_ms} ms，首 token（含推理）p50 {first_token_p50_ms} ms，解码（含推理）p50 {decode_tps_any_p50} tok/s。",
+  "{successes}/{requests} probe requests succeeded; p50 latency {latency_p50_ms} ms; TTFT and decode not measured: the {max_tokens}-token output budget went to reasoning before any visible token.": "{successes}/{requests} 个探测请求成功；延迟 p50 {latency_p50_ms} ms；未测量首 token 时间和解码：{max_tokens} token 的输出预算在任何可见 token 之前就耗在了推理上。",
+  "The model streams its reasoning ({reasoning_streamed} of {requests} probe requests): TTFT is the time to the first token of either kind and the decode rate counts the reasoning tokens. ekte sets no reasoning effort, so the model thinks at its default effort.": "模型以流式返回推理（{requests} 个探测请求中的 {reasoning_streamed} 个）：首 token 时间是到第一个任意类型 token 的时间，解码速度计入推理 token。ekte 不设置推理强度，模型按默认强度思考。",
+  "The model spent the {max_tokens}-token output budget on hidden reasoning ({reasoning_tokens} reported): no visible token arrived, so TTFT and decode were not measured. ekte sets no reasoning effort, so the model thinks at its default effort.": "模型把 {max_tokens} token 的输出预算用在了隐藏推理上（上报 {reasoning_tokens} 个）：没有收到可见 token，因此未测量首 token 时间和解码。ekte 不设置推理强度，模型按默认强度思考。",
+  "Not assessed: {missing} of {requests} probe requests spent the {max_tokens}-token output budget on hidden reasoning before any visible token.": "未评估：{requests} 个探测请求中有 {missing} 个在任何可见 token 之前就把 {max_tokens} token 的输出预算用在了隐藏推理上。"
+ }
+}

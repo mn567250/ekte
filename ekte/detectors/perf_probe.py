@@ -43,6 +43,9 @@ CONSISTENCY_TITLE = {
     "Latency": "Latency consistency",
     "Time to first token": "Time to first token consistency",
     "Decode throughput": "Decode throughput consistency",
+    # a reasoning model's stream timed from its first token of either kind (#394)
+    "First token (reasoning included)": "First token consistency (reasoning included)",
+    "Decode throughput (reasoning included)": "Decode throughput consistency (reasoning included)",
     "End-to-end throughput": "End-to-end throughput consistency",
     "Embedding throughput": "Embedding throughput consistency",
     "Rerank throughput": "Rerank throughput consistency",
