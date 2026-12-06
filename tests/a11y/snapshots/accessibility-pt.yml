@@ -51,11 +51,11 @@
     - definition:
       - code: <id>
     - term: Versão do ekte
-    - definition: 0.36.0
+    - definition: 0.37.0
     - term: Versão do axe-core
     - definition: 4.13.0
     - term: Testes
-    - definition: 1337 executados, 1337 aprovados, 0 falhados, 1 ignorados
+    - definition: 1541 executados, 1541 aprovados, 0 falhados, 1 ignorados
     - term: Idiomas
     - definition: English, Deutsch, Español, Français, Italiano, Norsk, Português, 中文
     - term: Temas
@@ -65,6 +65,7 @@
       - code: /
       - code: /history
       - code: /watches
+      - code: /jobs
       - code: /kb
       - code: /analytics
       - code: /accessibility
@@ -137,9 +138,9 @@
               - group:
                 - button "Conteúdo não textual" [expanded]
                 - paragraph: "Como é testado: Imagens, ícones, SVG e controlos têm uma alternativa em texto. Se cada alternativa é significativa é avaliado por uma pessoa."
-                - paragraph: "Testes automatizados: 34 executados, 34 aprovados, 0 falhados, 176 ignorados"
+                - paragraph: "Testes automatizados: 34 executados, 34 aprovados, 0 falhados, 210 ignorados"
                 - group:
-                  - button "Mostrar 4 testes" [expanded]
+                  - 'button "Mostrar 4 testes : 9.1.1.1 Conteúdo não textual" [expanded]'
                   - list:
                     - listitem:
                       - code: test_audit_surface_states

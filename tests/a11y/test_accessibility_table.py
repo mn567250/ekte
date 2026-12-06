@@ -192,7 +192,19 @@ def test_test_names_behind_a_nested_disclosure(open_page) -> None:
         pytest.fail("the opened step has no tests disclosure")
     if tb.get_attribute("aria-expanded") != "false":
         issues.append("the tests disclosure is not closed by default")
-    label = tb.inner_text().strip()
+    # the visible label; the step goes into the accessible name only, so the
+    # buttons of different steps are told apart (LLM review, 9.2.4.6)
+    label = page.evaluate(
+        "(id) => document.querySelector('#' + id + ' .tnames-b .t').firstChild.textContent", best
+    ).strip()
+    step = page.evaluate(
+        "(id) => document.querySelector('#steps button[aria-controls=\"' + id + '\"]').closest('tr').querySelector('th').textContent.trim()",
+        best,
+    )
+    name = page.evaluate(
+        "(id) => document.querySelector('#' + id + ' .tnames-b').textContent.replace(/\\s+/g, ' ').trim()",
+        best,
+    )
     names = page.locator(f"#{best} .tnames li")
     tb.focus()
     page.keyboard.press("Enter")
@@ -209,6 +221,8 @@ def test_test_names_behind_a_nested_disclosure(open_page) -> None:
     n = names.count()
     if n < 2 or label != f"Show {n} tests":
         issues.append(f"label {label!r} for {n} names")
+    if not name.startswith(label) or not step or step not in name:
+        issues.append(f"the tests button's name {name!r} does not name its step {step!r}")
     region = tb.get_attribute("aria-controls") or ""
     lines = page.evaluate(BREAKS_JS, region)
     if lines["broken"]:

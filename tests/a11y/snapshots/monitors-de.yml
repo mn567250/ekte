@@ -188,7 +188,7 @@
             - button "Werktage"
             - button "Werktage 07–19"
             - button "Benutzerdefiniert"
-          - paragraph: Der Monitor läuft zu jeder Tageszeit in seinem Prüfintervall.
+          - paragraph: Die Überwachung läuft zu jeder Tageszeit in ihrem Prüfintervall.
         - button "Überwachung aktivieren"
       - button "Löschen"
       - button "Jetzt ausführen"
