@@ -621,6 +621,31 @@ async def test_a_refused_top_level_on_the_baseline_falls_back_too(
     b = _finding(result, EFFECT).evidence["baseline"]
     assert b["effect"] == "scales" and b["top"] == "high"
     assert [f["level"] for f in b["failed_levels"]] == ["max"]
+    assert _finding(result, EFFECT).evidence["failed_levels"] == []
+    assert _finding(result, EFFECT).evidence["shared_levels"] == ["low", "medium", "high"]
+
+
+async def test_compare_mode_judges_both_sides_over_the_same_levels(
+    reasoning_audit_context, reasoning_server, virtual_clock
+):
+    """#392: the target refuses ``max``, the baseline answers it: both sides
+    are judged over the levels that answered on both, so the baseline's
+    verdict compares like with like."""
+    ctx = reasoning_audit_context
+    ctx.options.suite = "full"
+    _use(ctx, reasoning_server, efforts=["low", "medium", "high", "max"], default="high")
+    reasoning_server.reasoning_efforts = ["low", "medium", "high"]  # target: max → 400
+    base = MockServer.for_reasoning(
+        reasoning_control(efforts=["low", "medium", "high", "max"], default="high"))
+    result = await _with_baseline(ctx, base)
+    assert _keys(result) == ("scales", "consistent") and result.baseline_compared
+    ev = _finding(result, EFFECT).evidence
+    assert ev["shared_levels"] == ["low", "medium", "high"]
+    assert (ev["lowest"], ev["top"]) == ("low", "high")
+    assert (ev["baseline"]["lowest"], ev["baseline"]["top"]) == ("low", "high")
+    assert [f["level"] for f in ev["failed_levels"]] == ["max"]  # target side
+    assert ev["baseline"]["failed_levels"] == []  # baseline side
+    assert _sent(base).count("max") == 2  # the baseline answered it
 
 
 async def test_a_single_level_sends_nothing(reasoning_audit_context, reasoning_server):

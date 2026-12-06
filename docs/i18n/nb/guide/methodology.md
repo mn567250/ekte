@@ -918,7 +918,8 @@ full må også Spearmans rangkorrelasjon mellom nivårekkefølgen og median R v�
 minst 0,6 (nivåene imellom er belegg, ikke vurdert for seg). Svarer færre enn
 tre nivåer på en stige med tre eller flere, rangeres ikke rekkefølgen og
 effekten vurderes ikke; en stige med to nivåer vurderes som i deep. Effekt og fakturering sammenligner det høyeste og det laveste nivået som svarte
-(minst ett 2xx-svar), på målet og referansen likt, ikke endene av stigen: et
+(minst ett 2xx-svar), i sammenligningsmodus bare nivåer som svarte både på målet og referansen, så
+begge sider vurderes på samme par; ikke endene av stigen: et
 nivå endepunktet avviser, for eksempel et alias for øverste nivå som en lokal
 kjøretid ikke godtar, blir stående i belegget (`failed_levels`, med statuskoder
 og feil), og funnene navngir nivåene som faktisk ble sammenlignet; svarer færre

@@ -908,10 +908,11 @@ and median R must also be at least 0.6 (the levels in between are evidence, not
 scored on their own). With fewer than three levels answered on a ladder of three
 or more, the order is not ranked and the effect is not assessed; a two-level
 ladder is judged as in deep. Effect and billing compare the highest and the
-lowest level that answered (at least one 2xx sample), on the target and the
-baseline alike, not the ladder's ends: a level the endpoint refuses, such as a
-top-level alias a local runtime does not accept, stays in the evidence
-(`failed_levels`, with its status codes and error) and the findings name the
+lowest level that answered (at least one 2xx sample), in compare mode the
+levels that answered on both the target and the baseline, so both sides are
+judged over the same pair; not the ladder's ends: a level the endpoint refuses,
+such as a top-level alias a local runtime does not accept, stays in the
+evidence (`failed_levels`, per side, with its status codes and error) and the findings name the
 levels actually compared; with fewer than two answering levels nothing is
 assessed. A median R below 128 tokens at the top level means the puzzle needed
 no reasoning: not assessed, never flat. Reasoning that grows

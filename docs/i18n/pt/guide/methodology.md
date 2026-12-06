@@ -951,7 +951,9 @@ menos 0,6 (os níveis intermédios são evidência, não pontuam sozinhos). Se n
 escala de três ou mais níveis responderem menos de três, a ordem não é
 classificada e o efeito não é avaliado; uma escala de dois níveis é julgada como
 em deep. O efeito e a faturação comparam o nível mais alto e o mais baixo que
-responderam (pelo menos uma resposta 2xx), no alvo e na referência, não as
+responderam (pelo menos uma resposta 2xx), no modo de comparação só os níveis
+que responderam no alvo e na referência, para julgar os dois lados sobre o
+mesmo par; não as
 pontas da escala: um nível que o endpoint recusa, como um alias do nível mais
 alto que um runtime local não aceita, fica na evidência (`failed_levels`, com
 os códigos de estado e o erro) e os resultados nomeiam os níveis realmente

@@ -975,7 +975,8 @@ niveaux intermédiaires sont des indices, pas notés à part). Si moins de trois
 niveaux répondent sur une échelle de trois ou plus, l'ordre n'est pas classé et
 l'effet n'est pas évalué ; une échelle de deux niveaux est jugée comme en deep.
 L'effet et la facturation comparent le niveau le plus haut et le plus bas qui
-ont répondu (au moins une réponse 2xx), sur la cible comme sur la référence, et
+ont répondu (au moins une réponse 2xx), en mode comparaison seulement les niveaux qui ont répondu à la fois sur la
+cible et sur la référence, pour juger les deux côtés sur la même paire, et
 non les extrémités de l'échelle : un niveau que le point d'accès refuse, comme
 un alias du niveau le plus haut qu'un runtime local n'accepte pas, reste dans
 les éléments de preuve (`failed_levels`, avec ses codes d'état et son erreur) et

@@ -179,12 +179,15 @@ def level_stats(level: str, samples: list[CompletionOutcome]) -> dict[str, Any]:
             "reported": reported and bool(rs)}
 
 
-def answering(levels: list[str], stats: dict[str, dict[str, Any]]) -> list[str]:
+def answering(levels: list[str], stats: dict[str, dict[str, Any]],
+              among: list[str] | None = None) -> list[str]:
     """The ladder's levels with at least one 2xx sample, in ladder order: the
     effect and billing contrasts are judged over these, so a refused top level
     (a local runtime without the ``max`` alias, #392) falls back to the
-    highest level that answered."""
-    return [lv for lv in levels if stats[lv]["answered"]]
+    highest level that answered. ``among`` narrows them further: in compare
+    mode, to the levels that answered on both sides."""
+    return [lv for lv in levels
+            if stats[lv]["answered"] and (among is None or lv in among)]
 
 
 def failed_levels(levels: list[str], samples: dict[str, list[CompletionOutcome]]
@@ -202,13 +205,14 @@ def failed_levels(levels: list[str], samples: dict[str, list[CompletionOutcome]]
 
 
 def _judge(levels: list[str], stats: dict[str, dict[str, Any]], full: bool,
-           baseline: str | None = None) -> tuple[str, dict[str, Any]]:
+           baseline: str | None = None, *, among: list[str] | None = None
+           ) -> tuple[str, dict[str, Any]]:
     """Judge the effect over the levels of ``levels`` that answered (#392);
     whether the order is ranked depends on the whole ladder (#371)."""
     # The level order needs a third level to mean anything: a two-level ladder
     # on full is judged as on deep (#371).
     ranked = full and len(levels) >= EFFECT_MIN_RHO_POINTS
-    live = answering(levels, stats)
+    live = answering(levels, stats, among)
     if len(live) < 2:
         return "not_assessed", {"ratio": None, "rho": None, "reason": "too_few_levels"}
     low, top = stats[live[0]], stats[live[-1]]
@@ -226,9 +230,10 @@ def _judge(levels: list[str], stats: dict[str, dict[str, Any]], full: bool,
     return key, metrics
 
 
-def _deltas(levels: list[str], stats: dict[str, dict[str, Any]]) -> dict[str, Any]:
+def _deltas(levels: list[str], stats: dict[str, dict[str, Any]], *,
+            among: list[str] | None = None) -> dict[str, Any]:
     """ΔR and ΔT between the highest and the lowest level that answered."""
-    live = answering(levels, stats)
+    live = answering(levels, stats, among)
     if len(live) < 2:
         return {"delta_reasoning": None, "delta_latency_ms": None, "implied_rate": None,
                 "reported": False}
@@ -337,28 +342,40 @@ class ReasoningEffortDetector(Detector):
         base_key: str | None = None
         base_rate: float | None = None
         base_ev: dict[str, Any] | None = None
+        shared: list[str] | None = None
         if ctx.baseline_client is not None and ctx.baseline is not None:
             base = await sweep(ctx.baseline_client, detect_api(ctx.baseline) == "openai")
             if any(o.ok for lv in levels for o in base[lv]):
                 base_stats = {lv: level_stats(lv, base[lv]) for lv in levels}
-                base_live = answering(levels, base_stats)
-                base_key, base_metrics = _judge(levels, base_stats, full)
-                base_deltas = _deltas(levels, base_stats)
-                if (base_deltas["reported"]
-                        and (base_deltas["delta_reasoning"] or 0) >= BILLING_MIN_DELTA):
-                    base_rate = base_deltas["implied_rate"]
-                base_ev = {"effect": base_key, **base_metrics, **base_deltas,
-                           "lowest": base_live[0] if base_live else None,
-                           "top": base_live[-1] if base_live else None,
-                           "failed_levels": failed_levels(levels, base),
-                           "per_level": [base_stats[lv] for lv in levels]}
-            result.baseline_compared = base_ev is not None
+                # Like with like: both sides are judged over the levels that
+                # answered on both, so a level refused on one side only
+                # cannot make the pairs differ (#392).
+                both = answering(levels, stats, answering(levels, base_stats))
+                if len(both) >= 2:
+                    shared = both
+                    base_key, base_metrics = _judge(levels, base_stats, full, among=shared)
+                    base_deltas = _deltas(levels, base_stats, among=shared)
+                    if (base_deltas["reported"]
+                            and (base_deltas["delta_reasoning"] or 0) >= BILLING_MIN_DELTA):
+                        base_rate = base_deltas["implied_rate"]
+                    base_ev = {"effect": base_key, **base_metrics, **base_deltas,
+                               "lowest": shared[0], "top": shared[-1]}
+                else:
+                    # No common pair: the target is judged alone.
+                    base_ev = {"effect": None, "reason": "no_shared_levels",
+                               "lowest": None, "top": None}
+                base_ev.update({"failed_levels": failed_levels(levels, base),
+                                "per_level": [base_stats[lv] for lv in levels]})
+            result.baseline_compared = base_key is not None
 
-        effect, metrics = _judge(levels, stats, full, base_key)
-        deltas = _deltas(levels, stats)
-        # The contrast is the highest and the lowest level that answered: a
-        # refused level stays in the evidence, not in the verdict (#392).
-        live = answering(levels, stats)
+        effect, metrics = _judge(levels, stats, full, base_key, among=shared)
+        deltas = _deltas(levels, stats, among=shared)
+        # The contrast is the highest and the lowest level that answered (on
+        # both sides in compare mode): a refused level stays in the evidence,
+        # not in the verdict (#392).
+        live = answering(levels, stats, shared)
+        if shared is not None:
+            common["shared_levels"] = shared
         if len(live) >= 2:
             lowest, top = live[0], live[-1]
         common.update({"lowest": lowest, "top": top,

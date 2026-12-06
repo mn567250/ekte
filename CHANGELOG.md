@@ -320,10 +320,10 @@ ekte has three eras:
 - **`reasoning_effort` judges the levels that answered** ([#392](https://github.com/mn567250/ekte/issues/392)).
   A refused effort level (e.g. `max` on a local runtime that lacks the
   alias) no longer leaves the effect and billing checks not assessed: they
-  compare the highest and the lowest level with at least one 2xx sample, on
-  the target and the baseline alike, and the findings name those levels.
-  Refused levels stay in the evidence (`failed_levels`, with status codes and
-  error). Can change verdicts from not assessed to a scored outcome.
+  compare the highest and the lowest level with at least one 2xx sample (in
+  compare mode, on both the target and the baseline, so both sides are judged
+  over the same pair), and the findings name those levels. Refused levels stay
+  in the evidence per side (`failed_levels`, with status codes and error). Can change verdicts from not assessed to a scored outcome.
 
 - **Knowledge base: `embed-v4.0` accepts images, not only text** ([#384](https://github.com/mn567250/ekte/issues/384)).
   The Cohere profile now lists `modalities: [text, image]`, as Cohere's model

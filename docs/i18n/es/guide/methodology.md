@@ -962,7 +962,8 @@ orden de los niveles y la mediana de R debe ser al menos 0,6 (los niveles
 intermedios son evidencia, no puntúan por sí mismos). Si en una escala de tres o
 más niveles responden menos de tres, el orden no se clasifica y el efecto no se
 evalúa; una escala de dos niveles se juzga como en deep. El efecto y la facturación comparan el nivel más alto y el más bajo que
-respondieron (al menos una respuesta 2xx), en el objetivo y en la referencia, no
+respondieron (al menos una respuesta 2xx), en modo comparación solo los niveles que respondieron tanto en el objetivo
+como en la referencia, para juzgar ambos lados sobre el mismo par; no
 los extremos de la escala: un nivel que el endpoint rechaza, como un alias del
 nivel más alto que un runtime local no acepta, queda en la evidencia
 (`failed_levels`, con sus códigos de estado y su error) y los hallazgos nombran

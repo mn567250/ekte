@@ -980,7 +980,8 @@ dazwischen sind Belege, keine eigene Wertung). Antworten bei einer Leiter mit
 drei oder mehr Stufen weniger als drei, wird die Reihenfolge nicht bewertet und
 der Effekt nicht beurteilt; eine Leiter mit zwei Stufen wird wie in deep
 beurteilt. Effekt und Abrechnung vergleichen die höchste und die niedrigste Stufe, die
-geantwortet hat (mindestens eine 2xx-Antwort), beim Ziel wie bei der Referenz,
+geantwortet hat (mindestens eine 2xx-Antwort), im Vergleichsmodus nur Stufen, die bei Ziel und Referenz geantwortet haben,
+damit beide Seiten über dasselbe Paar beurteilt werden;
 nicht die Enden der Leiter: Eine Stufe, die der Endpunkt ablehnt, etwa ein
 Alias der obersten Stufe, den eine lokale Laufzeit nicht annimmt, bleibt in den
 Belegen (`failed_levels`, mit Statuscodes und Fehler), und die Befunde nennen
