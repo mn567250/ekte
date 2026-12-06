@@ -595,7 +595,7 @@
       var labels = dataLabels(m);
       return window.EkteTable.html({
         id: cap.replace(/-cap$/, "") + "-t", cap: cap, caption: dataCaption(m), captionHidden: true, bare: true,
-        cls: "zp-table zp-small", rows: rows, state: sortState(), sortKey: "perf.sort",
+        cls: "zp-table", rows: rows, state: sortState(), sortKey: "perf.sort",
         status: function (text) { var st = document.getElementById(cap.replace(/-cap$/, "") + "-st"); if (st) st.textContent = text; },
         cols: DATA_COLS.map(function (c, i) {
           return { key: c.key, num: c.num, first: c.first, label: labels[i][0],
@@ -604,7 +604,7 @@
         }),
       }) + '<p class="sr-only" id="' + cap.replace(/-cap$/, "") + '-st" role="status"></p>';
     }
-    return '<table class="tbl zp-table zp-small"><caption class="sr-only" id="' + cap + '">' + esc(dataCaption(m)) + "</caption>" + dataHead(m) + "<tbody>" +
+    return '<table class="tbl zp-table"><caption class="sr-only" id="' + cap + '">' + esc(dataCaption(m)) + "</caption>" + dataHead(m) + "<tbody>" +
       rows.map(function (r) { return dataRow(r, m); }).join("") + "</tbody></table>";
   }
   function tip(r, m) {
@@ -840,7 +840,7 @@
         ep.ttft_by_input.map(function (b) {
           return "<tr><td>" + esc(b.label) + '</td><td class="n">' + int(b.count) + '</td><td class="n">' + num(b.ttft_p50_ms) +
             '</td><td class="n">' + num(b.latency_p50_ms) + "</td></tr>";
-        }).join(""), "zp-small"));
+        }).join("")));
     }
     return o.join("");
   }
@@ -1508,9 +1508,8 @@
     ".zp-muted{font-size:var(--t-sm);color:var(--zp-ink2);margin:var(--s-2) 0;line-height:1.5}" +
     ".zp-h{font-size:var(--t-base);margin:var(--s-4) 0 var(--s-2);color:var(--zp-ink)}" +
     // the tables are ekte.css's Table (<table class="tbl zp-table">,
-    // issue 227) in its scroll box (.tscroll, issue 320; numbers: .n)
-    ".zp-table td{white-space:nowrap}" +
-    ".zp-table.zp-small{width:auto}" +
+    // issue 227) in its scroll box (.tscroll, issue 320; numbers: .n): no
+    // table rule here (issue 388)
     ".zp-unit{color:var(--zp-faint);font-size:var(--t-2xs)}" +
     ".zp-list{font-size:var(--t-sm);color:var(--zp-ink2);margin:var(--s-2) 0;padding-left:var(--s-4);line-height:1.55}" +
     // The data table is for screen readers until it takes focus or is opened

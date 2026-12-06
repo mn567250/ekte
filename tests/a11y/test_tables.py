@@ -41,7 +41,9 @@ TABLES_JS = """() => {
 # (--s-2 8 px, --s-3 12 px, --s-4 16 px): a 1 px frame; cells 12 px top and
 # bottom, 8 px left and right, a visible caption's top 12 px and side 8 px; 16 px from the content before the table block (its
 # filters, Columns row or frame) and to the content after it; 12 px between
-# the block's parts and between a toggle and the table it shows.
+# the block's parts and between a toggle and the table it shows. Also (issue
+# 388): the table is as wide as its frame, its column labels break only
+# between words, and a pinned column has the background of the box around it.
 SPACING_JS = """() => {
   const out = [];
   const px = (v) => Math.round(parseFloat(v));
@@ -74,6 +76,23 @@ SPACING_JS = """() => {
       const pad = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(px);
       if (pad.join('/') !== '12/8/12/8') out.push(`${name}: cell padding ${pad.join('/')}, not 12/8/12/8`);
     }
+    // issue 388: the table fills its frame; a column label breaks only
+    // between words; a pinned cell paints the background of the box around
+    // the table, not a lighter strip
+    if (t.offsetWidth < sc.clientWidth - 1) out.push(`${name}: ${t.offsetWidth}px wide in its ${sc.clientWidth}px frame`);
+    for (const th of t.querySelectorAll('thead th')) {
+      const c = getComputedStyle(th);
+      if (c.overflowWrap !== 'normal' || c.wordBreak !== 'normal')
+        out.push(`${name}: a column label may break inside a word (${c.overflowWrap}, ${c.wordBreak})`);
+    }
+    let bg = 'rgba(0, 0, 0, 0)';
+    for (let e = sc.parentElement; e; e = e.parentElement) {
+      const b = getComputedStyle(e).backgroundColor;
+      if (b !== 'rgba(0, 0, 0, 0)' && b !== 'transparent') { bg = b; break; }
+    }
+    const pin = [...t.querySelectorAll('th, td')].find((c) => getComputedStyle(c).position === 'sticky' && getComputedStyle(c).left !== 'auto');
+    if (pin && getComputedStyle(pin).backgroundColor !== bg)
+      out.push(`${name}: its pinned column is ${getComputedStyle(pin).backgroundColor}, the box around it ${bg}`);
     const cap = t.querySelector(':scope > caption');
     if (cap && shown(cap)) {
       const c = getComputedStyle(cap);

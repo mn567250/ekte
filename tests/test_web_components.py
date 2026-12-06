@@ -172,3 +172,24 @@ def test_pages_that_draw_tables_load_the_scripts():
         if uses_multi and '<script src="/static/multiselect.js"></script>' not in html:
             hits.append(f"{page.name}: multiselect.js")
     assert not hits, f"load the shared scripts: {hits}"
+
+
+def test_no_table_rules_outside_ekte_css():
+    """Issue 388: a table's width, wrapping and pinned column come from
+    ekte.css's Table. No script injects a table rule (perf.js once narrowed
+    a table inside its full-width frame), and no page pins a column itself
+    (.pin1 paints the background of the box the table sits in)."""
+    cell = re.compile(r"(?:^|[\s,>+~])(?:table|td|th)\b|\.tbl\b|\.zp-table\b")
+    hits = []
+    for p in _files(".js"):
+        for m in re.finditer(r"""["']([^"'{}\n]*)\{[^"'{}\n]*\}""", p.read_text(encoding="utf-8")):
+            if cell.search(m.group(1)):
+                hits.append(f"{_rel(p)}: {m.group(0)[:70]}")
+    for p in _files(".css", ".html"):
+        if p == EKTE_CSS:
+            continue
+        for m in re.finditer(r"([^{}]*)\{([^{}]*)\}", _css(p)):
+            rule = m.group(2)
+            if re.search(r"position\s*:\s*sticky", rule) and re.search(r"(?:^|;)\s*left\s*:", rule):
+                hits.append(f"{_rel(p)}: {m.group(1).strip()[:70]} (a pinned column: .tbl.pin1)")
+    assert not hits, "table layout is ekte.css's .tbl only:\n" + "\n".join(hits)

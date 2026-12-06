@@ -102,8 +102,6 @@
   .tdisc .tbody { padding: 0 var(--s-2) var(--s-2); }
   .tdisc .tbody > .dtw:first-child { margin-top: var(--s-3); } /* a toggle and the table it shows */
   .tdisc .tbody[hidden] { display: none; }
-  /* the row names stay in view while a wide table scrolls (issue 220) */
-  .dt tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--line); }
   /* the tables are ekte.css's Table (<table class="tbl dt">, issue 227);
      what follows is only this page's cells */
   /* min-widths in em: the cells' text is --t-sm since issue 331, so these
@@ -992,6 +990,8 @@
   // change redraws only that table, from the rows loaded, with no request, and
   // is announced in the panel's .sortst status.
   function dataTable(spec) {
+    // the row names stay in view while a wide table scrolls (.pin1 in ekte.css, issue 220)
+    if (spec.cls == null) spec.cls = "dt pin1";
     spec.state = EkteTable.filtersState(F, quietly);
     spec.status = function (text) {
       var host = document.getElementById("dtw-" + spec.id), panel = host && host.closest(".panel");

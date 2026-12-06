@@ -426,7 +426,7 @@ select.in {
    their own mark the button data-disclosure: disclosure.js toggles it. */
 .disclosure-box { border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
 .disclosure-box.add { border: 1.5px dashed var(--line); }
-.disclosure-box:has(> .disclosure[aria-expanded="true"]) { background: var(--sunken); }
+.disclosure-box:has(> .disclosure[aria-expanded="true"]) { background: var(--sunken); --tbl-bg: var(--sunken); }
 .disclosure {
   width: 100%; display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); text-align: left;
   background: none; border: 0; cursor: pointer; font-family: var(--sans); font-weight: 700; font-size: var(--t-base);
@@ -573,6 +573,9 @@ main#main > .znote { padding-left: var(--pad); padding-right: var(--pad); }
   border-top: 0; vertical-align: bottom; color: var(--ink-muted);
   font-size: var(--label-size); font-weight: var(--label-weight); letter-spacing: var(--track-label); text-transform: uppercase;
 }
+/* a column label breaks only between words, whatever its container sets
+   (the report's overflow-wrap: anywhere split "Attribute", issue 388) */
+.tbl thead th { overflow-wrap: normal; word-break: normal; }
 .tbl tbody th { font-weight: 600; }
 .tbl .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tbl .sub { display: block; font-size: var(--t-2xs); color: var(--ink-muted); font-weight: 400; }
@@ -585,12 +588,17 @@ main#main > .znote { padding-left: var(--pad); padding-right: var(--pad); }
 .tscroll {
   overflow-x: auto; max-width: 100%; border: 1px solid var(--line); border-radius: var(--r-sm);
   background:
-    linear-gradient(to right, var(--surface) 30%, transparent) left / 24px 100% no-repeat local,
-    linear-gradient(to left, var(--surface) 30%, transparent) right / 24px 100% no-repeat local,
+    linear-gradient(to right, var(--tbl-bg, var(--surface)) 30%, transparent) left / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--tbl-bg, var(--surface)) 30%, transparent) right / 24px 100% no-repeat local,
     radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--shadow) 55%, transparent), transparent) left / 12px 100% no-repeat scroll,
     radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--shadow) 55%, transparent), transparent) right / 12px 100% no-repeat scroll;
 }
 .tscroll:focus-visible { outline-offset: calc(-1 * var(--s-0)); }
+/* --tbl-bg is the background of the box a table sits in (--surface, or
+   --sunken in an open .disclosure-box): the scroll box's edge covers and a
+   pinned column paint it, so they never show as a lighter strip (issue 388).
+   .pin1 keeps the row names in view while a wide table scrolls (issue 220). */
+.tbl.pin1 tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--tbl-bg, var(--surface)); box-shadow: 1px 0 0 var(--line); }
 /* spacing (issue 331): --s-4 between the content before (a heading, a note,
    a control row, a chart) and the table block (its filters, its Columns row
    or its frame), and after it unless it ends its container; --s-3 between
