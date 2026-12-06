@@ -979,7 +979,14 @@ Stufenreihenfolge und Median von R mindestens 0,6 betragen (die Stufen
 dazwischen sind Belege, keine eigene Wertung). Antworten bei einer Leiter mit
 drei oder mehr Stufen weniger als drei, wird die Reihenfolge nicht bewertet und
 der Effekt nicht beurteilt; eine Leiter mit zwei Stufen wird wie in deep
-beurteilt. Ein Median von R unter 128 Tokens auf der obersten Stufe heißt, dass
+beurteilt. Effekt und Abrechnung vergleichen die höchste und die niedrigste Stufe, die
+geantwortet hat (mindestens eine 2xx-Antwort), beim Ziel wie bei der Referenz,
+nicht die Enden der Leiter: Eine Stufe, die der Endpunkt ablehnt, etwa ein
+Alias der obersten Stufe, den eine lokale Laufzeit nicht annimmt, bleibt in den
+Belegen (`failed_levels`, mit Statuscodes und Fehler), und die Befunde nennen
+die tatsächlich verglichenen Stufen; antworten weniger als zwei Stufen, wird
+nichts beurteilt.
+Ein Median von R unter 128 Tokens auf der obersten Stufe heißt, dass
 das Rätsel kein Reasoning brauchte: nicht beurteilt, nie flat. Reasoning, das
 ohne längeren Median von T wächst, wird nicht beurteilt: Bei zwei Stichproben
 pro Stufe entscheidet Warteschlangen-Jitter über die Zeit, und ob die Tokens

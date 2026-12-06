@@ -961,7 +961,14 @@ T es más larga; en full, además, la correlación de rangos de Spearman entre e
 orden de los niveles y la mediana de R debe ser al menos 0,6 (los niveles
 intermedios son evidencia, no puntúan por sí mismos). Si en una escala de tres o
 más niveles responden menos de tres, el orden no se clasifica y el efecto no se
-evalúa; una escala de dos niveles se juzga como en deep. Una mediana de R por
+evalúa; una escala de dos niveles se juzga como en deep. El efecto y la facturación comparan el nivel más alto y el más bajo que
+respondieron (al menos una respuesta 2xx), en el objetivo y en la referencia, no
+los extremos de la escala: un nivel que el endpoint rechaza, como un alias del
+nivel más alto que un runtime local no acepta, queda en la evidencia
+(`failed_levels`, con sus códigos de estado y su error) y los hallazgos nombran
+los niveles comparados realmente; con menos de dos niveles que respondan no se
+evalúa nada.
+Una mediana de R por
 debajo de 128 tokens en el nivel más alto significa que el acertijo no necesitó
 razonamiento: no evaluado, nunca flat. El razonamiento que crece sin una mediana
 de T más larga no se evalúa: con dos muestras por nivel, la fluctuación de las

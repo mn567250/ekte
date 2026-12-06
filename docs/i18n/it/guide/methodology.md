@@ -968,7 +968,14 @@ correlazione di rango di Spearman tra l'ordine dei livelli e la mediana di R
 deve essere almeno 0,6 (i livelli intermedi sono indizi, non valutati da soli).
 Se su una scala di tre o più livelli ne rispondono meno di tre, l'ordine non
 viene classificato e l'effetto non viene valutato; una scala di due livelli è
-giudicata come in deep. Una mediana di R sotto i 128 token al livello più alto
+giudicata come in deep. Effetto e fatturazione confrontano il livello più alto e il più basso che hanno
+risposto (almeno una risposta 2xx), sul target come sulla baseline, non gli
+estremi della scala: un livello che l'endpoint rifiuta, come un alias del
+livello più alto che un runtime locale non accetta, resta nelle evidenze
+(`failed_levels`, con i codici di stato e l'errore) e i risultati nominano i
+livelli effettivamente confrontati; con meno di due livelli che rispondono non
+si valuta nulla.
+Una mediana di R sotto i 128 token al livello più alto
 significa che l'enigma non richiedeva ragionamento: non valutato, mai flat. Un
 ragionamento che cresce senza una mediana di T più lunga non è valutato: con due
 campioni per livello, il jitter delle code decide il tempo, e se i token siano
