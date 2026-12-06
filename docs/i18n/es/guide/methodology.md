@@ -609,7 +609,7 @@ ser compartida.
    y no KNOWN después es coherente; UNKNOWN antes, como respondería un modelo
    con un corte anterior, es una advertencia BAJA que resta como una huella de
    peso 1 (MEDIA cuando la referencia responde KNOWN); KNOWN después se
-   registra como Info. Repite la evidencia de la comprobación del corte, así
+   registra como Info. Las respuestas son una autodeclaración del modelo sobre sus datos de entrenamiento, no una prueba de lo que realmente sabe (un modelo puede limitarse a adivinar su corte); los hallazgos lo dicen, su evidencia lleva `method: self_report` y el peso se queda en 1. Las sondas sobre hechos fechados y verificables son un trabajo posterior previsto. Repite la evidencia de la comprobación del corte, así
    que no cuenta para el agregado. Los desplazamientos son valores iniciales
    estimados, aún no calibrados con modelos genuinos
    ([#290](https://github.com/mn567250/ekte/issues/290)). Sin mes de corte en
@@ -664,12 +664,12 @@ El resumen del veredicto y el motivo de la dimensión de identidad del modelo ta
 |  | La fecha de corte de conocimiento declarada es más de 12 meses anterior, pero también la de la referencia: un problema de la base de conocimiento, no una prueba contra el relay; sin deducción. | Info | Sin deducción |
 |  | La fecha de corte de conocimiento declarada difiere en más de 6 meses, pero no es más de 12 meses anterior: se registra, no se evalúa. | Info | Sin deducción |
 |  | No hay respuesta en el formato CUTOFF=YYYY-MM para evaluar. | No concluyente | Sin deducción |
-| `model_identity.recency` | Los hechos de 6 meses antes del corte declarado se conocen y los de 9 meses después, no. | Correcto | Sin deducción |
-|  | Los hechos de 6 meses antes del corte declarado se desconocen, como respondería un modelo con un corte anterior: resta su parte del peso sobre 100 puntos. | Advertencia · Baja | hasta −25 pts |
-|  | Los hechos de 6 meses antes del corte declarado se desconocen mientras que la referencia los conoce: resta su parte del peso sobre 100 puntos. | Advertencia · Media | hasta −25 pts |
-|  | Los hechos de 6 meses antes del corte declarado se desconocen, pero la referencia tampoco los conoce: un problema de la base de conocimiento, no una prueba contra el relay; sin descuento. | Info | Sin deducción |
-|  | Se afirma conocer hechos de 9 meses después del corte declarado: se registra, no se juzga. | Info | Sin deducción |
-|  | Ninguna respuesta KNOWN o UNKNOWN con la que juzgar. | No concluyente | Sin deducción |
+| `model_identity.recency` | Autodeclaración: el modelo dice que sus datos de entrenamiento cubren hechos de 6 meses antes del corte declarado y no los de 9 meses después. | Correcto | Sin deducción |
+|  | Autodeclaración: el modelo dice que sus datos de entrenamiento no cubren hechos de 6 meses antes del corte declarado, como respondería un modelo con un corte anterior: resta su parte del peso sobre 100 puntos. | Advertencia · Baja | hasta −25 pts |
+|  | Autodeclaración: el modelo dice que sus datos de entrenamiento no cubren hechos de 6 meses antes del corte declarado mientras que la referencia dice que sí: resta su parte del peso sobre 100 puntos. | Advertencia · Media | hasta −25 pts |
+|  | Autodeclaración: el modelo dice que sus datos de entrenamiento no cubren hechos de 6 meses antes del corte declarado, pero la referencia dice lo mismo: un problema de la base de conocimiento, no una prueba contra el relay; sin descuento. | Info | Sin deducción |
+|  | Autodeclaración: el modelo dice que sus datos de entrenamiento cubren hechos de 9 meses después del corte declarado: se registra, no se juzga. | Info | Sin deducción |
+|  | Ninguna autodeclaración KNOWN o UNKNOWN con la que juzgar. | No concluyente | Sin deducción |
 | `model_identity.fp_aggregate` | Dos o más huellas de comportamiento se desviaron. | Advertencia · Media | Sin deducción |
 | `model_identity.model_field` | El campo model devuelto coincidió con el modelo solicitado. | Correcto | Sin deducción |
 |  | El campo model devuelto nombra un modelo distinto o más pequeño. | Advertencia · Media | Sin deducción |

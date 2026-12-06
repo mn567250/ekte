@@ -15,7 +15,7 @@ from pydantic import ValidationError
 
 from ekte.config import AuditOptions
 from ekte.context import AuditContext
-from ekte.detectors import model_identity
+from ekte.detectors import advice, model_identity
 from ekte.detectors.model_identity import ModelIdentityDetector, _cutoff_verdict, parse_cutoff
 from ekte.knowledge.schema import (
     FingerprintProbe,
@@ -409,3 +409,37 @@ async def test_verdict_has_no_vendor_only_note_with_model_specific_checks_or_a_b
     assert VENDOR_ONLY_NOTE not in verdict.summary and VENDOR_ONLY_NOTE not in reason
     verdict, reason = _verdict(await _run(_profile(shared=[_fp()]), _Relay(), _Relay()), used_baseline=True)
     assert VENDOR_ONLY_NOTE not in verdict.summary and VENDOR_ONLY_NOTE not in reason
+
+
+# --------------------------------------------------------------------------- #
+# A3. the recency probe is labelled as the model's self-report (#400)
+# --------------------------------------------------------------------------- #
+async def test_every_recency_finding_is_labelled_as_a_self_report():
+    runs = [
+        await _run(_profile(), _Relay()),  # consistent
+        await _run(_profile(), _Relay(knows_until=(2023, 6))),  # earlier
+        await _run(_profile(), _Relay(knows_until=(2023, 6)), _Relay()),  # corroborated
+        await _run(_profile(), _Relay(knows_until=(2023, 6)), _Relay(knows_until=(2023, 6))),
+        await _run(_profile(), _Relay(recency="KNOWN")),  # claims_later
+        await _run(_profile(), _Relay(recency="Hard to say.")),  # inconclusive
+    ]
+    outcomes = set()
+    for result in runs:
+        f = _finding(result, "model_identity.recency")
+        outcomes.add(f.outcome)
+        assert f.evidence["method"] == "self_report"
+        assert "self-report" in f.title.lower(), f.title
+        assert "self-report" in f.summary.lower(), f.summary
+    assert len(outcomes) == 6
+
+
+async def test_an_earlier_recency_self_report_says_it_is_not_a_knowledge_test():
+    f = _finding(await _run(_profile(), _Relay(knows_until=(2023, 6))), "model_identity.recency")
+    assert f.recommendation == advice.RECENCY_SELF_REPORT
+    assert "not a test of" in f.summary and f.evidence["weight"] == 1.0
+    assert f.severity == Severity.LOW
+
+
+def test_recency_scale_labels_name_the_self_report():
+    labels = [o.label for o in SCALE.outcomes if o.check == "model_identity.recency"]
+    assert len(labels) == 6 and all("self-report" in label.lower() for label in labels)

@@ -579,7 +579,7 @@ ofte felles.
    måneder lenger unna, så månedene varierer mellom kjøringer). KNOWN før og
    ikke KNOWN etter stemmer; UNKNOWN før, slik en modell med tidligere grense
    ville svart, er en advarsel LAV som trekker som et fingeravtrykk med vekt 1
-   (MIDDELS når referansen svarer KNOWN); KNOWN etter registreres som Info. Den
+   (MIDDELS når referansen svarer KNOWN); KNOWN etter registreres som Info. Svarene er modellens egenrapport om treningsdataene, ikke en test av hva den faktisk vet (en modell kan rett og slett gjette sin egen grense); funnene sier det, beviset deres har `method: self_report`, og vekten blir værende på 1. Prober om daterte, etterprøvbare hendelser er planlagt som oppfølging. Den
    gjentar beviset fra grensesjekken og teller derfor ikke med i samlefunnet.
    Avstandene er første anslag, ennå ikke kalibrert mot ekte modeller
    ([#290](https://github.com/mn567250/ekte/issues/290)). Uten en
@@ -632,12 +632,12 @@ Sammendraget av dommen og begrunnelsen for dimensjonen modellidentitet sier det 
 |  | Den oppgitte kunnskapsgrensen ligger mer enn 12 måneder tidligere, men referansens også: et problem i kunnskapsbasen, ikke bevis mot reléet; ingen trekk. | Info | Ingen fradrag |
 |  | Den oppgitte kunnskapsgrensen avviker med mer enn 6 måneder, men ligger ikke mer enn 12 måneder tidligere: registrert, ikke vurdert. | Info | Ingen fradrag |
 |  | Ikke noe svar i formatet CUTOFF=YYYY-MM å vurdere. | Uavklart | Ingen fradrag |
-| `model_identity.recency` | Hendelser 6 måneder før den oppgitte kunnskapsgrensen er kjent, og de 9 måneder etter er det ikke. | Bestått | Ingen fradrag |
-|  | Hendelser 6 måneder før den oppgitte kunnskapsgrensen er ukjente, slik en modell med tidligere grense ville svart: trekker fra sin vektandel av 100 poeng. | Advarsel · Lav | opptil −25 poeng |
-|  | Hendelser 6 måneder før den oppgitte kunnskapsgrensen er ukjente mens referansen kjenner dem: trekker fra sin vektandel av 100 poeng. | Advarsel · Middels | opptil −25 poeng |
-|  | Hendelser 6 måneder før den oppgitte kunnskapsgrensen er ukjente, men referansen kjenner dem heller ikke: et problem i kunnskapsbasen, ikke bevis mot reléet; ingen trekk. | Info | Ingen fradrag |
-|  | Hendelser 9 måneder etter den oppgitte kunnskapsgrensen oppgis som kjent: registrert, ikke vurdert. | Info | Ingen fradrag |
-|  | Ikke noe KNOWN- eller UNKNOWN-svar å vurdere. | Uavklart | Ingen fradrag |
+| `model_identity.recency` | Egenrapport: modellen sier at treningsdataene dekker hendelser 6 måneder før den oppgitte kunnskapsgrensen og ikke dem 9 måneder etter. | Bestått | Ingen fradrag |
+|  | Egenrapport: modellen sier at treningsdataene ikke dekker hendelser 6 måneder før den oppgitte kunnskapsgrensen, slik en modell med tidligere grense ville svart: trekker fra sin vektandel av 100 poeng. | Advarsel · Lav | opptil −25 poeng |
+|  | Egenrapport: modellen sier at treningsdataene ikke dekker hendelser 6 måneder før den oppgitte kunnskapsgrensen, mens referansen sier at de gjør det: trekker fra sin vektandel av 100 poeng. | Advarsel · Middels | opptil −25 poeng |
+|  | Egenrapport: modellen sier at treningsdataene ikke dekker hendelser 6 måneder før den oppgitte kunnskapsgrensen, men referansen sier det samme: et problem i kunnskapsbasen, ikke bevis mot reléet; ingen trekk. | Info | Ingen fradrag |
+|  | Egenrapport: modellen sier at treningsdataene dekker hendelser 9 måneder etter den oppgitte kunnskapsgrensen: registrert, ikke vurdert. | Info | Ingen fradrag |
+|  | Ingen KNOWN- eller UNKNOWN-egenrapport å vurdere. | Uavklart | Ingen fradrag |
 | `model_identity.fp_aggregate` | To eller flere atferdsfingeravtrykk avvek. | Advarsel · Middels | Ingen fradrag |
 | `model_identity.model_field` | Det gjengitte model-feltet stemte med den forespurte modellen. | Bestått | Ingen fradrag |
 |  | Det gjengitte model-feltet nevner en annen eller mindre modell. | Advarsel · Middels | Ingen fradrag |

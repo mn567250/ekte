@@ -1,0 +1,17 @@
+{
+ "strings": {
+  "Self-report: the model says its training data covers events 6 months before the claimed cutoff and not those 9 months after it.": "自我报告：模型称其训练数据涵盖声称截止日期前 6 个月的事件，且不涵盖截止日期后 9 个月的事件。",
+  "Self-report: the model says its training data does not cover events 6 months before the claimed cutoff, as an earlier-cutoff model would answer: deducts its weight share of 100 points.": "自我报告：模型称其训练数据不涵盖声称截止日期前 6 个月的事件，正如截止日期更早的模型会回答的那样：按权重占比扣除 100 分中的相应分数。",
+  "Self-report: the model says its training data does not cover events 6 months before the claimed cutoff while the baseline says it does: deducts its weight share of 100 points.": "自我报告：模型称其训练数据不涵盖声称截止日期前 6 个月的事件，而基线称涵盖：按权重占比扣除 100 分中的相应分数。",
+  "Self-report: the model says its training data does not cover events 6 months before the claimed cutoff, but the baseline says so too: a knowledge-base problem, not relay evidence; no deduction.": "自我报告：模型称其训练数据不涵盖声称截止日期前 6 个月的事件，但基线也这样称：这是知识库的问题，不是针对中转站的证据；不扣分。",
+  "Self-report: the model says its training data covers events 9 months after the claimed cutoff: recorded, not judged.": "自我报告：模型称其训练数据涵盖截止日期后 9 个月的事件：仅记录，不评判。",
+  "No KNOWN or UNKNOWN self-report to judge by.": "没有可供评判的 KNOWN 或 UNKNOWN 自我报告。",
+  "Self-reported knowledge recency not given": "未给出自我报告的知识新近度",
+  "Self-reported knowledge recency consistent": "自我报告的知识新近度一致",
+  "Self-reported knowledge recency past the cutoff": "自我报告的知识新近度超出截止日期",
+  "Self-reported knowledge recency earlier on the baseline too": "基线自我报告的知识新近度同样更早",
+  "Self-reported knowledge recency earlier than the claimed model's, baseline consistent": "自我报告的知识新近度早于声称的模型，基线一致",
+  "Self-reported knowledge recency earlier than the claimed model's": "自我报告的知识新近度早于声称的模型",
+  "This is the model's own report about its training data, not a test of what it knows: models often guess their cutoff, so treat it as weak evidence and weigh it with the other identity checks before suspecting the relay.": "这是模型对自身训练数据的自我报告，而不是对其实际知识的测试：模型常常猜测自己的截止日期。请把它当作弱证据，并在怀疑中转站之前结合其他身份检查一起权衡。"
+ }
+}

@@ -618,7 +618,7 @@ limite est souvent partagée.
    avant et pas KNOWN après est cohérent ; UNKNOWN avant, comme le répondrait
    un modèle à date limite antérieure, est un avertissement FAIBLE qui retire
    comme une empreinte de poids 1 (MOYEN quand la référence répond KNOWN) ;
-   KNOWN après est consigné en Info. Il reprend la preuve du contrôle de la
+   KNOWN après est consigné en Info. Les réponses sont une auto-déclaration du modèle sur ses données d'entraînement, pas un test de ce qu'il sait réellement (un modèle peut simplement deviner sa date limite) ; les constats le disent, leur preuve porte `method: self_report` et le poids reste à 1. Des sondes sur des événements datés et vérifiables sont prévues pour la suite. Il reprend la preuve du contrôle de la
    date limite et ne compte donc pas pour l'agrégat. Les écarts sont des
    valeurs initiales estimées, pas encore calibrées sur des modèles authentiques
    ([#290](https://github.com/mn567250/ekte/issues/290)). Sans mois de date
@@ -672,12 +672,12 @@ Le résumé du verdict et le motif de la dimension identité du modèle le disen
 |  | La date limite des connaissances annoncée précède de plus de 12 mois, mais celle de la référence aussi : un problème de la base de connaissances, pas une preuve contre le relais ; aucune déduction. | Info | Aucune déduction |
 |  | La date limite des connaissances annoncée s'écarte de plus de 6 mois sans précéder de plus de 12 mois : consignée, non jugée. | Info | Aucune déduction |
 |  | Aucune réponse au format CUTOFF=YYYY-MM à juger. | Non concluant | Aucune déduction |
-| `model_identity.recency` | Les événements 6 mois avant la date limite annoncée sont connus, ceux 9 mois après ne le sont pas. | Réussi | Aucune déduction |
-|  | Les événements 6 mois avant la date limite annoncée sont inconnus, comme le répondrait un modèle à date limite antérieure : retire sa part de poids sur 100 points. | Avertissement · Faible | jusqu'à −25 pts |
-|  | Les événements 6 mois avant la date limite annoncée sont inconnus alors que la référence les connaît : retire sa part de poids sur 100 points. | Avertissement · Moyenne | jusqu'à −25 pts |
-|  | Les événements 6 mois avant la date limite annoncée sont inconnus, mais la référence ne les connaît pas non plus : un problème de la base de connaissances, pas une preuve contre le relais ; aucune déduction. | Info | Aucune déduction |
-|  | Des événements 9 mois après la date limite annoncée sont déclarés connus : consigné, non jugé. | Info | Aucune déduction |
-|  | Aucune réponse KNOWN ou UNKNOWN permettant de juger. | Non concluant | Aucune déduction |
+| `model_identity.recency` | Auto-déclaration : le modèle dit que ses données d'entraînement couvrent les événements 6 mois avant la date limite annoncée et pas ceux 9 mois après. | Réussi | Aucune déduction |
+|  | Auto-déclaration : le modèle dit que ses données d'entraînement ne couvrent pas les événements 6 mois avant la date limite annoncée, comme le répondrait un modèle à date limite antérieure : retire sa part de poids sur 100 points. | Avertissement · Faible | jusqu'à −25 pts |
+|  | Auto-déclaration : le modèle dit que ses données d'entraînement ne couvrent pas les événements 6 mois avant la date limite annoncée alors que la référence dit les couvrir : retire sa part de poids sur 100 points. | Avertissement · Moyenne | jusqu'à −25 pts |
+|  | Auto-déclaration : le modèle dit que ses données d'entraînement ne couvrent pas les événements 6 mois avant la date limite annoncée, mais la référence dit de même : un problème de la base de connaissances, pas une preuve contre le relais ; aucune déduction. | Info | Aucune déduction |
+|  | Auto-déclaration : le modèle dit que ses données d'entraînement couvrent des événements 9 mois après la date limite annoncée : consigné, non jugé. | Info | Aucune déduction |
+|  | Aucune auto-déclaration KNOWN ou UNKNOWN permettant de juger. | Non concluant | Aucune déduction |
 | `model_identity.fp_aggregate` | Deux empreintes comportementales ou plus s'écartaient. | Avertissement · Moyenne | Aucune déduction |
 | `model_identity.model_field` | Le champ model renvoyé correspondait au modèle demandé. | Réussi | Aucune déduction |
 |  | Le champ model renvoyé désigne un modèle différent ou plus petit. | Avertissement · Moyenne | Aucune déduction |

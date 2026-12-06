@@ -1,0 +1,17 @@
+{
+ "strings": {
+  "Self-report: the model says its training data covers events 6 months before the claimed cutoff and not those 9 months after it.": "Selbstauskunft: Das Modell gibt an, dass seine Trainingsdaten Ereignisse 6 Monate vor dem angegebenen Stichtag abdecken und solche 9 Monate danach nicht.",
+  "Self-report: the model says its training data does not cover events 6 months before the claimed cutoff, as an earlier-cutoff model would answer: deducts its weight share of 100 points.": "Selbstauskunft: Das Modell gibt an, dass seine Trainingsdaten Ereignisse 6 Monate vor dem angegebenen Stichtag nicht abdecken, wie es ein Modell mit früherem Stichtag antworten würde: zieht seinen Gewichtsanteil an 100 Punkten ab.",
+  "Self-report: the model says its training data does not cover events 6 months before the claimed cutoff while the baseline says it does: deducts its weight share of 100 points.": "Selbstauskunft: Das Modell gibt an, dass seine Trainingsdaten Ereignisse 6 Monate vor dem angegebenen Stichtag nicht abdecken, die Referenz aber schon: zieht seinen Gewichtsanteil an 100 Punkten ab.",
+  "Self-report: the model says its training data does not cover events 6 months before the claimed cutoff, but the baseline says so too: a knowledge-base problem, not relay evidence; no deduction.": "Selbstauskunft: Das Modell gibt an, dass seine Trainingsdaten Ereignisse 6 Monate vor dem angegebenen Stichtag nicht abdecken, die Referenz aber auch nicht: ein Problem der Wissensbasis, kein Beleg gegen das Relay; kein Abzug.",
+  "Self-report: the model says its training data covers events 9 months after the claimed cutoff: recorded, not judged.": "Selbstauskunft: Das Modell gibt an, dass seine Trainingsdaten Ereignisse 9 Monate nach dem angegebenen Stichtag abdecken: festgehalten, nicht beurteilt.",
+  "No KNOWN or UNKNOWN self-report to judge by.": "Keine Selbstauskunft KNOWN oder UNKNOWN, nach der sich urteilen ließe.",
+  "Self-reported knowledge recency not given": "Selbstauskunft zur Wissensaktualität fehlt",
+  "Self-reported knowledge recency consistent": "Selbstauskunft zur Wissensaktualität stimmig",
+  "Self-reported knowledge recency past the cutoff": "Selbstauskunft zur Wissensaktualität über den Stichtag hinaus",
+  "Self-reported knowledge recency earlier on the baseline too": "Selbstauskunft zur Wissensaktualität auch bei der Referenz früher",
+  "Self-reported knowledge recency earlier than the claimed model's, baseline consistent": "Selbstauskunft zur Wissensaktualität früher als beim angegebenen Modell, Referenz stimmig",
+  "Self-reported knowledge recency earlier than the claimed model's": "Selbstauskunft zur Wissensaktualität früher als beim angegebenen Modell",
+  "This is the model's own report about its training data, not a test of what it knows: models often guess their cutoff, so treat it as weak evidence and weigh it with the other identity checks before suspecting the relay.": "Dies ist die eigene Auskunft des Modells über seine Trainingsdaten, kein Test seines Wissens: Modelle raten ihren Stichtag oft. Werten Sie sie als schwachen Beleg und wägen Sie sie mit den anderen Identitätsprüfungen ab, bevor Sie das Relay verdächtigen."
+ }
+}

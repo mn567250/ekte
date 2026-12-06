@@ -619,7 +619,7 @@ Stichtag teilen sich Modelle eines Anbieters oft.
    nicht KNOWN danach ist stimmig; UNKNOWN davor, wie ein Modell mit früherem
    Stichtag antworten würde, ist eine Warnung NIEDRIG, die wie ein Fingerprint
    mit Gewicht 1 abzieht (MITTEL, wenn die Referenz KNOWN antwortet); KNOWN
-   danach wird als Info festgehalten. Sie wiederholt den Beleg der
+   danach wird als Info festgehalten. Die Antworten sind eine Selbstauskunft des Modells über seine Trainingsdaten, kein Test dessen, was es tatsächlich weiß (ein Modell kann seinen Stichtag schlicht raten); die Befunde sagen das, ihr Beleg trägt `method: self_report`, und das Gewicht bleibt bei 1. Proben zu datierten, überprüfbaren Ereignissen sind als Folgearbeit geplant. Sie wiederholt den Beleg der
    Stichtagsprüfung und zählt daher nicht zum zusammenfassenden Befund. Die
    Abstände sind erste Schätzwerte, noch nicht an echten Modellen kalibriert
    ([#290](https://github.com/mn567250/ekte/issues/290)). Ohne Stichtagsmonat
@@ -674,12 +674,12 @@ Die Zusammenfassung des Urteils und die Begründung der Dimension Modellidentit�
 |  | Der angegebene Wissensstichtag liegt mehr als 12 Monate früher, der der Referenz aber auch: ein Problem der Wissensbasis, kein Beleg gegen das Relay; kein Abzug. | Info | Kein Abzug |
 |  | Der angegebene Wissensstichtag weicht um mehr als 6 Monate ab, liegt aber nicht mehr als 12 Monate früher: festgehalten, nicht beurteilt. | Info | Kein Abzug |
 |  | Keine Antwort im Format CUTOFF=YYYY-MM zum Beurteilen. | Nicht eindeutig | Kein Abzug |
-| `model_identity.recency` | Ereignisse 6 Monate vor dem angegebenen Stichtag sind bekannt, solche 9 Monate danach nicht. | Bestanden | Kein Abzug |
-|  | Ereignisse 6 Monate vor dem angegebenen Stichtag sind unbekannt, wie es ein Modell mit früherem Stichtag antworten würde: zieht seinen Gewichtsanteil an 100 Punkten ab. | Warnung · Niedrig | bis zu −25 Pkt. |
-|  | Ereignisse 6 Monate vor dem angegebenen Stichtag sind unbekannt, der Referenz aber bekannt: zieht seinen Gewichtsanteil an 100 Punkten ab. | Warnung · Mittel | bis zu −25 Pkt. |
-|  | Ereignisse 6 Monate vor dem angegebenen Stichtag sind unbekannt, der Referenz aber auch: ein Problem der Wissensbasis, kein Beleg gegen das Relay; kein Abzug. | Info | Kein Abzug |
-|  | Ereignisse 9 Monate nach dem angegebenen Stichtag werden als bekannt angegeben: festgehalten, nicht beurteilt. | Info | Kein Abzug |
-|  | Keine Antwort KNOWN oder UNKNOWN, nach der sich urteilen ließe. | Nicht eindeutig | Kein Abzug |
+| `model_identity.recency` | Selbstauskunft: Das Modell gibt an, dass seine Trainingsdaten Ereignisse 6 Monate vor dem angegebenen Stichtag abdecken und solche 9 Monate danach nicht. | Bestanden | Kein Abzug |
+|  | Selbstauskunft: Das Modell gibt an, dass seine Trainingsdaten Ereignisse 6 Monate vor dem angegebenen Stichtag nicht abdecken, wie es ein Modell mit früherem Stichtag antworten würde: zieht seinen Gewichtsanteil an 100 Punkten ab. | Warnung · Niedrig | bis zu −25 Pkt. |
+|  | Selbstauskunft: Das Modell gibt an, dass seine Trainingsdaten Ereignisse 6 Monate vor dem angegebenen Stichtag nicht abdecken, die Referenz aber schon: zieht seinen Gewichtsanteil an 100 Punkten ab. | Warnung · Mittel | bis zu −25 Pkt. |
+|  | Selbstauskunft: Das Modell gibt an, dass seine Trainingsdaten Ereignisse 6 Monate vor dem angegebenen Stichtag nicht abdecken, die Referenz aber auch nicht: ein Problem der Wissensbasis, kein Beleg gegen das Relay; kein Abzug. | Info | Kein Abzug |
+|  | Selbstauskunft: Das Modell gibt an, dass seine Trainingsdaten Ereignisse 9 Monate nach dem angegebenen Stichtag abdecken: festgehalten, nicht beurteilt. | Info | Kein Abzug |
+|  | Keine Selbstauskunft KNOWN oder UNKNOWN, nach der sich urteilen ließe. | Nicht eindeutig | Kein Abzug |
 | `model_identity.fp_aggregate` | Zwei oder mehr Verhaltens-Fingerprints wichen ab. | Warnung · Mittel | Kein Abzug |
 | `model_identity.model_field` | Das zurückgegebene model-Feld entsprach dem angefragten Modell. | Bestanden | Kein Abzug |
 |  | Das zurückgegebene model-Feld nennt ein anderes oder kleineres Modell. | Warnung · Mittel | Kein Abzug |

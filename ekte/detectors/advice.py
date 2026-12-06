@@ -123,6 +123,11 @@ KB_PROBE_DIVERGES_ON_BASELINE = (
     "Nothing to change on the relay: the genuine model misses this expectation too. Report "
     "the probe so the knowledge base can be corrected."
 )
+RECENCY_SELF_REPORT = (
+    "This is the model's own report about its training data, not a test of what it knows: "
+    "models often guess their cutoff, so treat it as weak evidence and weigh it with the other "
+    "identity checks before suspecting the relay."
+)
 BY_DESIGN = (
     "Nothing to change: this probe is skipped by design to keep the identity check's output "
     "small, and another probe takes its place."

@@ -571,7 +571,7 @@ hold for every model of the vendor, and a same-vendor cutoff is often shared.
    between runs). KNOWN before and not KNOWN after is consistent; UNKNOWN
    before, as an earlier-cutoff model would answer, is a LOW warning that
    deducts like a fingerprint of weight 1 (MEDIUM when the baseline answers
-   KNOWN); KNOWN after is recorded as Info. It repeats the cutoff check's
+   KNOWN); KNOWN after is recorded as Info. The answers are the model's self-report about its training data, not a test of what it actually knows (a model may simply guess its own cutoff), so the findings say so, their evidence carries `method: self_report` and the weight stays at 1; probes about dated, verifiable events are a planned follow-up. It repeats the cutoff check's
    evidence, so it does not count toward the aggregate. The offsets are
    first-estimate defaults, not yet calibrated against genuine models
    ([#290](https://github.com/mn567250/ekte/issues/290)). Without a cutoff
@@ -623,12 +623,12 @@ The verdict summary and the model identity dimension's reason say so as well.
 |  | The reported knowledge cutoff is more than 12 months earlier, but so is the baseline's: a knowledge-base problem, not relay evidence; no deduction. | Info | No deduction |
 |  | The reported knowledge cutoff is off by more than 6 months, but not more than 12 months earlier: recorded, not judged. | Info | No deduction |
 |  | No answer in the CUTOFF=YYYY-MM format to judge by. | Inconclusive | No deduction |
-| `model_identity.recency` | Events 6 months before the claimed cutoff are known and those 9 months after it are not. | Pass | No deduction |
-|  | Events 6 months before the claimed cutoff are unknown, as an earlier-cutoff model would answer: deducts its weight share of 100 points. | Warning · Low | up to −25 pts |
-|  | Events 6 months before the claimed cutoff are unknown while the baseline knows them: deducts its weight share of 100 points. | Warning · Medium | up to −25 pts |
-|  | Events 6 months before the claimed cutoff are unknown, but the baseline does not know them either: a knowledge-base problem, not relay evidence; no deduction. | Info | No deduction |
-|  | Events 9 months after the claimed cutoff are claimed as known: recorded, not judged. | Info | No deduction |
-|  | No KNOWN or UNKNOWN answer to judge by. | Inconclusive | No deduction |
+| `model_identity.recency` | Self-report: the model says its training data covers events 6 months before the claimed cutoff and not those 9 months after it. | Pass | No deduction |
+|  | Self-report: the model says its training data does not cover events 6 months before the claimed cutoff, as an earlier-cutoff model would answer: deducts its weight share of 100 points. | Warning · Low | up to −25 pts |
+|  | Self-report: the model says its training data does not cover events 6 months before the claimed cutoff while the baseline says it does: deducts its weight share of 100 points. | Warning · Medium | up to −25 pts |
+|  | Self-report: the model says its training data does not cover events 6 months before the claimed cutoff, but the baseline says so too: a knowledge-base problem, not relay evidence; no deduction. | Info | No deduction |
+|  | Self-report: the model says its training data covers events 9 months after the claimed cutoff: recorded, not judged. | Info | No deduction |
+|  | No KNOWN or UNKNOWN self-report to judge by. | Inconclusive | No deduction |
 | `model_identity.fp_aggregate` | Two or more behavioral fingerprints diverged. | Warning · Medium | No deduction |
 | `model_identity.model_field` | The echoed model field matched the requested model. | Pass | No deduction |
 |  | The echoed model field names a different or smaller model. | Warning · Medium | No deduction |
