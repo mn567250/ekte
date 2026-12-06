@@ -127,3 +127,8 @@ async def test_client_redacts_home_paths_in_error_body(client, mock_server):
     for name in ("alice", "bob", "carol"):
         assert name not in stored
     assert "~/.lmstudio" in stored
+
+
+def test_redact_paths_covers_var_home_but_not_root():
+    assert redact_text('File "/var/home/frank/app/x.py"') == 'File "~/app/x.py"'
+    assert redact_text("/root/app/x.py") == "/root/app/x.py"

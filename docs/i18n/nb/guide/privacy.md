@@ -39,7 +39,9 @@
   datakatalogen, slik at hvert funn kan kontrolleres mot nøyaktig det som ble
   sendt og mottatt. API-nøklene dine, verdiene til `--header`, `Authorization`,
   informasjonskapsler og de andre sensitive hodene fjernes før noe skrives;
-  prompter og svar beholdes som de var. Sletter du en kjøring, slettes filen.
+  prompter og svar beholdes som de var,
+  bortsett fra at API-nøkler og brukernavn i stier i hjemmekatalogen fjernes
+  (se Sladding ovenfor). Sletter du en kjøring, slettes filen.
   Slå det av per kjøring (innstillingen **Rå forespørsler/svar** i
   revisjonsskjemaet, eller `"evidence": false` i `POST /api/v1/jobs`), per
   overvåking eller for hele serveren (`ekte serve --no-evidence`,

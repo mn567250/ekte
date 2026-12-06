@@ -43,7 +43,9 @@
   pueda contrastarse con exactamente lo que se envió y recibió. Sus claves de
   API, los valores de `--header`, `Authorization`, las cookies y los demás
   encabezados sensibles se eliminan antes de escribir nada; los prompts y las
-  respuestas se conservan tal cual. Borrar una ejecución borra su archivo. Se
+  respuestas se conservan tal cual, salvo que se eliminan las claves de API y
+  los nombres de usuario de las rutas del directorio personal (véase Ocultación
+  más arriba). Borrar una ejecución borra su archivo. Se
   desactiva por ejecución (el ajuste **Peticiones/respuestas originales** del
   formulario de auditoría, o `"evidence": false` en `POST /api/v1/jobs`), por
   monitor o para todo el servidor (`ekte serve --no-evidence`,

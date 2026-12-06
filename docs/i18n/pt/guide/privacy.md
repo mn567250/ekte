@@ -41,7 +41,9 @@
   diretório de dados, para que cada constatação possa ser verificada face ao
   que foi realmente enviado e recebido. As suas chaves de API, os valores de
   `--header`, `Authorization`, os cookies e os outros cabeçalhos sensíveis são
-  removidos antes de qualquer escrita; prompts e respostas ficam como estavam.
+  removidos antes de qualquer escrita; prompts e respostas ficam como estavam,
+  exceto que as chaves de API e os nomes de usuário dos caminhos do diretório
+  pessoal são removidos (veja Ocultação acima).
   Apagar uma execução apaga o seu ficheiro. Desative-o por execução (a opção
   **Pedidos/respostas brutos** do formulário de auditoria, ou
   `"evidence": false` em `POST /api/v1/jobs`), por monitor, ou para todo o

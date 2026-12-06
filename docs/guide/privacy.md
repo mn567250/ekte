@@ -38,7 +38,8 @@
   finding can be checked against exactly what was sent and received. Your API
   keys, `--header` values, `Authorization`, cookies and the other sensitive
   headers are removed before anything is written; prompts and answers are kept
-  as they were. Deleting a run deletes its file. Switch it off per run (the
+  as they were, except that API keys and the user names in home-directory
+  paths are removed (see Redaction above). Deleting a run deletes its file. Switch it off per run (the
   audit form's **Raw requests/responses** setting, or `"evidence": false` in
   `POST /api/v1/jobs`), per monitor, or for the whole server
   (`ekte serve --no-evidence`, `EKTE_NO_EVIDENCE=1`). `ekte check`, `compare`,

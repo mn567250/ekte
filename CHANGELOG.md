@@ -321,7 +321,7 @@ ekte has three eras:
   ([#395](https://github.com/mn567250/ekte/issues/395)). A local server's
   traceback in an error was stored verbatim, including the operator's user
   name. The shared scrubber that already removes API keys (`redact_text`) now
-  also shortens `/Users/<name>/`, `/home/<name>/` and `C:\Users\<name>\`
+  also shortens `/Users/<name>/`, `/home/<name>/`, `/var/home/<name>/` and `C:\Users\<name>\`
   (any drive, `/` or JSON-escaped backslashes) to `~/`. It therefore applies
   wherever keys are scrubbed: error messages and their summaries and evidence
   (`error_message`, `relay_error`, the reasoning-support `error`), raw error

@@ -41,7 +41,9 @@
   directory dei dati, così ogni rilievo può essere verificato rispetto a ciò che
   è stato davvero inviato e ricevuto. Le tue chiavi API, i valori di `--header`,
   `Authorization`, i cookie e le altre intestazioni sensibili vengono rimossi
-  prima di scrivere qualsiasi cosa; prompt e risposte restano come erano.
+  prima di scrivere qualsiasi cosa; prompt e risposte restano come erano,
+  salvo che le chiavi API e i nomi utente nei percorsi della directory home
+  vengono rimossi (vedi Oscuramento sopra).
   Eliminare un'esecuzione elimina il suo file. Si disattiva per esecuzione
   (l'opzione **Richieste/risposte grezze** del modulo di verifica, o
   `"evidence": false` in `POST /api/v1/jobs`), per monitor o per tutto il

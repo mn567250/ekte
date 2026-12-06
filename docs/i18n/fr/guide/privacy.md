@@ -44,7 +44,9 @@
   constat puisse être vérifié par rapport à ce qui a réellement été envoyé et
   reçu. Vos clés d'API, les valeurs de `--header`, `Authorization`, les cookies
   et les autres en-têtes sensibles sont retirés avant toute écriture ; prompts
-  et réponses sont conservés tels quels. Supprimer une exécution supprime son
+  et réponses sont conservés tels quels, sauf que les clés d'API et les noms
+  d'utilisateur des chemins de répertoire personnel en sont retirés (voir
+  Masquage plus haut). Supprimer une exécution supprime son
   fichier. Désactivez-le par exécution (le réglage **Requêtes/réponses brutes**
   du formulaire d'audit, ou `"evidence": false` dans `POST /api/v1/jobs`), par
   surveillance, ou pour tout le serveur (`ekte serve --no-evidence`,

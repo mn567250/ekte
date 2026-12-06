@@ -56,7 +56,7 @@ _SECRET_PATTERNS = [
 # alone. The optional trailing separator is consumed, so the result is ``~/rest``.
 _NAME = r"[^\s\\/\"'<>:;,()\[\]{}|]+"
 _HOME_PATTERNS = [
-    re.compile(rf"(?<![\w.\-])/(?:Users|home)/{_NAME}(?P<sep>/)?"),
+    re.compile(rf"(?<![\w.\-])(?:/var)?/(?:Users|home)/{_NAME}(?P<sep>/)?"),
     re.compile(rf"(?<![\w.\-])[A-Za-z]:(?P<s>\\+|/)[Uu][Ss][Ee][Rr][Ss](?P=s){_NAME}(?P<sep>(?P=s))?"),
 ]
 

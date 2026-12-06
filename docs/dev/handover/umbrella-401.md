@@ -113,7 +113,6 @@ The cookbook preset table (https://tinker-docs.thinkingmachines.ai/cookbook/inkl
 - Docs: new "Redaction" bullet in `docs/guide/privacy.md` + 7 translations. CHANGELOG `[Unreleased]` → `### Fixed`.
 
 **Gotchas / lessons.**
-- `/var/home/<x>` (Fedora Atomic) and `/root` are not redacted (lookbehind / not a user name). Extend `_HOME_PATTERNS` if needed.
-- The privacy guide's evidence bullet still says prompts and answers are "kept as they were"; they are kept apart from key/path redaction.
+- Orchestrator follow-up: `/var/home/<x>` (Fedora Atomic) is redacted too (optional `/var` prefix); `/root` stays (no user name). The privacy guide's evidence bullet (8 languages) now says prompts/answers are kept as they were except for removed API keys and home-directory user names.
 
 **Next: #396** (protocol.stop: detect a stop sequence that cut the reasoning). Look at `ekte/detectors/protocol.py` stop check, how reasoning deltas/`reasoning_content` are collected in the clients, and whether the stop string appears in reasoning but not in content.
